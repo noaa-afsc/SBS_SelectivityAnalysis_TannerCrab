@@ -4,7 +4,7 @@ require(TMB);
 require(ggplot2);
 dirPrj = rstudioapi::getActiveProject();
 dirThs = file.path(dirPrj,"Analysis/04a_ThygesenIntercalibration");
-dirCPP = file.path(dirThs,"Intercalibration/gearcalib/src");
+dirCPP = file.path("~/Work/Programming/Intercalibration/src");
 
 #--compile dynamic library
 setwd(dirCPP);
@@ -44,7 +44,7 @@ dfrF.A = dfrGr |> dplyr::filter(x=="female") |>
           tidyr::pivot_wider(names_from=z,values_from=ASp) |> dplyr::arrange(group,gear);
 
 #--source the R code
-source(file.path(dirThs,"Intercalibration/gearcalib/R/gearcalib.R"));
+source(file.path("~/Work/Programming/Intercalibration/R/gearcalib.R"));
 
 #--convert to NEW gearcalib "d" format:
 ##--d$N: matrix with N in haul x size
