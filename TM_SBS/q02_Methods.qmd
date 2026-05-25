@@ -58,6 +58,11 @@ format:
           \usepackage{placeins}
           \extrafloats{500}
           \maxdeadcycles=10000
+          \usepackage{fontspec}
+          \usepackage{multicol}
+          \usepackage{hhline}
+          \newlength\Oldarrayrulewidth
+          \newlength\Oldtabcolsep
       - file: '`r system.file("files/ltx_ExtraLatexIncludes.tex",package="wtsQMD")`'
 echo: false
 warning: false
@@ -140,65 +145,28 @@ params:
         fn = "rda_ProjectSetup.RData";
       }
     }
-    #--for debugging: ;
     if (file.exists(fn)) {
       s = wtsUtilities::getObj(fn);
     } else  {stop(paste0("fn '",fn,"' does not exist!"));}
   }
+  includeSedMaps = TRUE; #--flag to include sed maps (FALSE for testing)
 ```
 
 # Methods {#sec-Methods}
 
 ## SBS data collection {#sec-Methods-SBS-DataCollection}
 
-The National Marine Fisheries' Alaska Science Center (NMFS AFSC) has conducted an annual design-based summer bottom trawl survey on the eastern Bering Sea continental shelf using standardized gear since 1982 [@LauthAndNichol2013], with the exception of 2020. A series of studies were conducted jointly by AFSC and the Bering Sea Fisheries Research Foundation (BSFRF) in 2013, 2014, 2015, and 2016 at standard survey stations in Bristol Bay, Alaska to characterize the selectivity of the NMFS bottom trawl survey gear for red king crab, *Paralithodes camtschaticus*, and Tanner crab, *Chionoecetes bairdi* (@fig-sbs-stations). Similar studies focused more specifically on Tanner crab were also conducted in 2017 and 2018 further west on the EBS shelf (@fig-sbs-stations). These "side-by-side" (SBS) studies were similar to earlier studies conducted to characterize NMFS survey selectivity for snow crab, *C. opilio*, using the same gear but conducted on the northwest EBS shelf [@SomertonEtAl2013]. The NMFS bottom trawl is a 83-112 otter trawl, which is deployed at standard survey stations located on a fixed grid with (generally) 20 *x* 20 nmi^2^ cells across the EBS shelf and towed for \~30 minutes on-bottom. The complete NMFS survey includes additional stations located at grid corners near the Pribilof Islands and St. Matthew Island to provide higher sampling densities in those areas for blue king crab [e.g., @LauthAndNichol2013]; some of these were included in the 2017 and 2018 studies. 
+The National Marine Fisheries' Alaska Science Center (NMFS AFSC) has conducted an annual design-based summer bottom trawl survey on the eastern Bering Sea continental shelf using standardized gear since 1982 [@LauthAndNichol2013], with the exception of 2020. A series of studies were conducted jointly by AFSC and the Bering Sea Fisheries Research Foundation (BSFRF) in 2013, 2014, 2015, and 2016 at standard survey stations in Bristol Bay, Alaska to characterize the selectivity of the NMFS bottom trawl survey gear for red king crab, *Paralithodes camtschaticus*, and Tanner crab, *Chionoecetes bairdi* (@fig-sbs-stations). Similar studies focused more specifically on Tanner crab were also conducted in 2017 and 2018 further west on the EBS shelf (@fig-sbs-stations). These "side-by-side" (SBS) studies were similar to earlier studies conducted to characterize NMFS survey selectivity for snow crab, *C. opilio*, using the same gear but conducted on the northwest EBS shelf [@SomertonEtAl2013]. The NMFS bottom trawl is a 83-112 otter trawl, which is deployed at standard survey stations located on a fixed grid with (generally) 20 *x* 20 nmi^2^ cells across the EBS shelf and towed for \~30 minutes on-bottom ([@fig-Methods-GearDescr]). The complete NMFS survey includes additional stations located at grid corners near the Pribilof Islands and St. Matthew Island to provide higher sampling densities in those areas for blue king crab [e.g., @LauthAndNichol2013]; some of these were included in the 2017 and 2018 studies. 
 
-For the SBS studies, a BSFRF-chartered vessel towed a nephrops bottom trawl [@ConanEtAl1994; @SomertonEtAl2013] starting at the same time, and at the same speed and direction, as the associated NMFS tow, but offset by \~0.5 nmi to create a "paired haul". Tow durations were limited to \~5 minutes on bottom because the BSFRF gear had better bottom-tending performance [@ConanEtAl1994] than the NMFS gear.
+For the SBS studies, a BSFRF-chartered vessel towed a nephrops bottom trawl [@ConanEtAl1994; @SomertonEtAl2013; @fig-Methods-GearDescr] starting at the same time and in the direction as the associated NMFS tow, but offset by \~0.5 nmi to create a "paired haul". Tow durations were limited to \~5 minutes on bottom because the BSFRF gear was somewhat smaller than the NMFS gear and had better bottom-tending performance [@ConanEtAl1994].
 
-```{r create_sbs_station_maps}
-##| cache: true
-##| cache-vars: p1, bmls
-#| echo: false
-  lst = wtsUtilities::getObj(file.path(s$dirs$SBS_Data,"rda_Step1_SBS_RawData.RData"));
-  dfr_stns  = lst$dfrSD_SBS |> dplyr::select(YEAR,GIS_STATION);
-  dfr_hauls = dplyr::bind_rows(lst$dfrHD_BSFRF_SBS |> 
-                                 dplyr::select(YEAR,MID_LATITUDE,MID_LONGITUDE) |> 
-                                 dplyr::mutate(type="BSFRF"),
-                               lst$dfrHD_NMFS_SBS |> 
-                                 dplyr::select(YEAR,MID_LATITUDE,MID_LONGITUDE) |> 
-                                 dplyr::mutate(type="NMFS"));
-  sf_hauls = wtsGIS::createSF_points(dfr_hauls,
-                                     xCol="MID_LONGITUDE",
-                                     yCol="MID_LATITUDE");
-
-  grid = tcsamSurveyData::gisGetSurveyGridLayers()$grid;
-  crs  = sf::st_crs(grid);
-  bbox = wtsGIS::getStandardBBox("EBS");
-  bbox["xmin"] = -173;
-  bbox["ymax"] =   60;
-  land = wtsGIS::getPackagedLayer("Alaska");
-  bthm = wtsGIS::getPackagedLayer("ShelfBathymetry") |> 
-           wtsGIS::transformCRS(crs) |> 
-           sf::st_crop(bbox);
-          
-  bmls = tcsamSurveyData::gg_GetBasemapLayers(sf_land=land,
-                                              sf_bathym=bthm,
-                                              final_crs=crs,
-                                              bbox=bbox);
-  sf_stns = dfr_stns |> 
-               dplyr::inner_join(grid,by=c("GIS_STATION"="STATION_ID")) |> 
-               sf::st_set_geometry("geometry");
-  p1 = ggplot(sf_stns) + 
-        bmls$land + 
-        geom_sf(fill="grey") + 
-        bmls$bathym + 
-        geom_sf(data=grid,colour="grey",fill=NA,size=0.5) + 
-        geom_sf(data=sf_hauls |> dplyr::filter(type=="BSFRF"),
-                mapping=aes(colour=type,shape=type,fill=type),
-                show.legend=FALSE) + 
-        facet_wrap(~YEAR,nrow=2) + 
-        bmls$map_scale + 
-        wtsPlots::getStdTheme() + bmls$theme;
+```{r fig-Methods-GearDescr}
+#| results: asis
+#| fig-width: 9
+  fn = wtsQMD::getImageFN(file.path(s$dirs$SBS_Data,"SBS_GearComparison.pdf"));
+  cap = paste0("Comparison of the NMFS and BSFRF survey gear ",
+               "and tow characteristics.")
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(NULL,cap=cap,pth=fn,ori="L"));
 ```
 
 Haul sampling protocols for both survey groups were based on the standard NMFS EBS survey protocols [@LauthAndNichol2013; @Zacher2019] For each tow, bottom depth and bottom temperature were based on sensor readings. Area swept was determined from net mensuration data recording net width and distance towed on-bottom. All crab were removed from the catch, sorted by species and sex, and a total catch weight was obtained for each species. Biological sampling for various crab species during survey generally consists of whole haul sampling, in which all crab are enumerated and various biological data such as sex, maturity state, shell condition, and carapace width (or length, depending on species) were recorded for each individual [e.g., @Zacher2019]. However, when the total catch was exceptionally large (approximately > 300 individuals), a random subsample of the catch was taken for enumeration and biological data collection. When subsampling occurred, the subsample could be taken at the level of the total catch, or at the level of a particular size and sex category. The weights for the entire catch component to be subsampled and the total weight of all individually-measured crab in the subsample were recorded and a "sampling factor", $\theta$, was calculated from the size composition of the measured crab to "expand" the measured crab abundance to the entire catch component:
@@ -207,19 +175,19 @@ Haul sampling protocols for both survey groups were based on the standard NMFS E
 
 where $W_T$ was the total weight of crab in the catch component and $W_S$ was the total weight of measured crab in the subsample. A sampling factor was associated with each measured crab (measured crab which were not part of a subsample were assigned a sampling factor of 1).
 
-Gear-specific catch abundance was standardized by sex ($x$), maturity state (for females, $m$), and 5-mm carapace width (CW) size bin ($z$) to catch-per-unit-effort (CPUE; numbers/sq nmi) for each haul by: 1) summing the sampling factors associated with each measured crab by sex/maturity/size category and 2) dividing by the area swept by the gear $g$ during the haul, $a_{g,h}$, as in: 
+Gear-specific catch abundance was standardized by sex ($x$) and 5-mm carapace width (CW) size bin ($z$) to catch-per-unit-effort (CPUE; numbers/sq nmi) for each haul by: 1) summing the sampling factors associated with each measured crab by sex/size category and 2) dividing by the area swept by the gear $g$ during the haul, $a_{g,h}$, as in: 
 
-$$ CPUE_{g,h,x,m,z} = \frac {\sum_{i_{g,h} \in \{x,m,z\}} \theta_{i_{g,h}}} {a_{g,h}} $$ {#eq-CPUE}
+$$ CPUE_{g,h,x,z} = \frac {\sum_{i_{g,h} \in \{x,z\}} \theta_{i_{g,h}}} {a_{g,h}} $$ {#eq-CPUE}
 
-where $h$ denotes the paired haul, $i_{g,h}$ indicates the $i$-th measured crab caught by gear $g$ in haul $h$, $\theta_i$ is the sampling factor associated with the $i$-th crab, and $i_{g,h} \in \{x,m,z\}$ indicates that the sum is only over measured crab falling within sex/maturity state/size bin $\{x,m,z\}$. The area swept $a_{g,h}$ was estimated using bottom contact sensor data to determine time/distance on bottom and net mensuration data to determine net width.
+where $h$ denotes the paired haul, $i_{g,h}$ indicates the $i$-th measured crab caught by gear $g$ in haul $h$, $\theta_i$ is the sampling factor associated with the $i$-th crab, and $i_{g,h} \in \{x,z\}$ indicates that the sum is only over measured crab falling within sex/maturity state/size bin $\{x,z\}$. The area swept $a_{g,h}$ was estimated using bottom contact sensor data to determine time/distance on bottom and net mensuration data to determine net width.
 
-Gear-specific, haul-level CPUE was subsequently expanded to total abundance size compositions by sex, maturity state, and 5-mm CW size bin within each year-specific study area using standard design-based calculations for area expansion [@Wakabayashi1985], where each study area was considered a single stratum and the NMFS EBS survey grid provided the associated area expansion factors (~400 sq. nmi) for the paired hauls. Specifically, 
+Gear-specific, haul-level CPUE was subsequently expanded to total abundance size compositions by sex and 5-mm CW size bin within each year-specific study area using standard design-based calculations for area expansion [@Wakabayashi1985], where each study area was considered a single stratum and the NMFS EBS survey grid provided the associated area expansion factors (~400 sq. nmi) for the paired hauls. Specifically, 
 
-$$ N_{g,x,m,z} = \sum_{h} CPUE_{g,h,x,m,z} \cdot A_{h} $$ {#eq-TotAbundZCs}
+$$ N_{g,x,z} = \sum_{h} CPUE_{g,h,x,z} \cdot A_{h} $$ {#eq-TotAbundZCs}
 
 The estimated uncertainties associated with gear-specific, haul-level CPUEs were found to be large (i.e., CV's > 1, see @sec-Results-SBS-Surveys), with a substantial fraction of hauls (> 25%) catching no crab within a size bin. Consequently, we conducted a 2-stage bootstrapping analysis, by crab sex, to better characterize the uncertainties associated with the area-level size compositions obtained using Eq. @eq-TotAbundZCs and subsequent estimates of survey-level selectivity using Eq. @eq-AreaLevelSel. For each year, a bootstrap replicate consisted of first selecting $n_y$ paired hauls from that year at random with replacement, where $n_y$ was the original number of paired hauls conducted in year $y$. For each randomly-selected paired haul, $n_g$ crab of the relevant sex were then selected from the haul data for gear type $g$ at random with replacement, where $n_g$ was the original number of crab sampled by gear type $g$. A bootstrap replicate for the gear-specific total abundance size composition was subsequently calculated using Eq. @eq-TotAbundZCs, and a corresponding replicate for the survey-level selectivity was calculated using Eq. @eq-AreaLevelSel. This was repeated 1,000 times for each study year, resulting in 1,000 sex-specific bootstrap replicates of gear-specific size composition and survey-level selectivity.
 
-```{r}
+```{r,eval=TRUE}
 #| label: fig-sbs-stations
 #| fig-cap: 'Side-by-side haul (SBS) study stations for Tanner crab selectivity in the NMFS Eastern Bering Sea Shelf Survey. Grey lines: NMFS survey grid stations; filled squares: SBS stations with paired hauls; blue lines: 50 m, 100 m, 200 m and deeper bathymetric contours.'
 #| fig-alt: Maps showing the side-by-side haul (SBS) study stations for Tanner crab selectivity in 2013-2018.
@@ -227,6 +195,7 @@ The estimated uncertainties associated with gear-specific, haul-level CPUEs were
 #| warning: false
 #| echo: false
 #| out-width: 100%
+  p1 = wtsUtilities::getObj(file.path(s$dirs$SBS_Data,"rda_step1a_SBS_StationMap.RData"))$p1;
   lstFigs = c(lstFigs,wtsQMD::printGGplot(p1));
 ```
 
@@ -262,72 +231,120 @@ $$\eta_i = M_{y,z} = \left\{ \begin{array}{lcl}
                        c) ~ \alpha + s(z) + \acute{t}(z,y)
                     \end{array} \right. $$ {#eq-EmpSelModels} 
 
-to the $y_i = \tilde{S*}^{NMFS}_{y,z}$, where $i$ maps to appropriately to $y,z$. $M_{y,z}$ is the estimated link-scale mean, $\alpha$ is an estimated intercept, $s(z)$ represents a smooth function of $z$, and $t_y(z)$ and $\acute{t}(z,y)$ represent sets of smooth functions which are constrained to sum to 0 across the $y$'s for each $z$. We selected the Tweedie family of exponential distributions [@Tweedie1984] to represent the statistical error structure of the observations, i.e.,
+to the $y_i = \tilde{S*}^{NMFS}_{y,z}$, where $i$ maps appropriately to $y,z$. $M_{y,z}$ is the estimated link-scale mean, $\alpha$ is an estimated intercept, $s(z)$ represents a smooth function of $z$, and $t_y(z)$ and $\acute{t}(z,y)$ represent sets of smooth functions which are constrained to sum to 0 across the $y$'s for each $z$. We selected the Tweedie family of exponential distributions [@Tweedie1984] to represent the statistical error structure of the observations, i.e.,
 
 $$ \tilde{S^*}^T_{y,z} \sim Tw(\mu_{y,z},p_{tw}) $$ {#eq-EmpSelExpFam}
 
 where $\mu_{y,z}=g^{-1}[M_{y,z}]$, the variance of $\tilde{S^*}^T_{y,z}$ is given by $\sigma^2 \mu_{y,z}^{p_{tw}}$, $\sigma^2$ is the positive dispersion parameter, and $p_{tw}$ is the Tweedie power parameter. Tweedie distributions are a family of probability distributions which include, depending on the value of $p_{tw}$, the normal, gamma and inverse Gaussian distributions, the Poisson distribution, and the class of compound Poisson–gamma distributions which have positive mass at zero, but are otherwise continuous. 
 
-We implemented the three models (eq. [-@eq-EmpSelModels]) in R using the *mgcv* package [@ref-R, @Wood2011, @Wood2017] and `tw`, the *mgcv* version of the Tweedie family of distributions with $p_{tw}$ estimable but limited to values between 1 and 2 (the limits representing the Poisson and gamma distributions, respectively). The natural logarithm was taken as the link function $g$, the smooth function $s(z)$ was implemented as thin-plate splines using *mgcv*'s tensor interaction function `ti(z,bs="tp")`, the $t_y(z)$'s were implemented using $y$ as a factor smooth variable (`ti(z,by=y,bs="sz")`), and $\acute{t}(z,y)$ was implemented as a random factor smooth (`ti(z,y,bs="fs")`), with $y$ represented as a factor (rather than a continuous covariate) in the latter two cases. The three models were fit for each sex/maturity category using residual maximum likelihood ("REML") to estimate the smooths. Individual observations (i.e., the $\tilde{S^*}^T_{y,z}$) were weighted by the total number of crab sampled at size $z$ in year $y$ by the BSFRF gear.
+We implemented the three models (eq. [-@eq-EmpSelModels]) in R using the *mgcv* package [@ref-R, @Wood2011, @Wood2017] and `tw`, the *mgcv* version of the Tweedie family of distributions with $p_{tw}$ estimable but limited to values between 1 and 2 (the limits representing the Poisson and gamma distributions, respectively). The natural logarithm was taken as the link function $g$, the smooth function $s(z)$ was implemented as thin-plate splines using *mgcv*'s main spline function `s(z,bs="tp")`, the $t_y(z)$'s were implemented with $y$ as a factor smooth variable using *mgcv*'s tensor interaction spline function (`ti(z,by=y,bs="sz")`), and $\acute{t}(z,y)$ was implemented as a random factor smooth (`ti(z,y,bs="fs")`), with $y$ represented as a factor (rather than a continuous covariate) in the latter two cases. The three models were fit for each sex/maturity category using residual maximum likelihood ("REML") to estimate the smooths. Individual observations (i.e., the $\tilde{S^*}^T_{y,z}$) were weighted by the total number of crab sampled at size $z$ in year $y$ by the BSFRF gear.
 
 ## Sediment characteristics {#sec-Methods-SedChar}
 
-```{r SedMeths_GetRasters}
-  #--get interpolation rasters
-  top<-file.path(s$dirs$SedAnls,"02_SedimentAnalyses","Rasters");
-  fns<-c("CoKr_EditedGrainSizeRaster.tif",
-         "CoKr_EditedSortingRaster.tif");
-  rasters<-list();
-  for (fn in fns){
-    fnp<-stringr::str_remove(fn,(".tif"))
-    rasters[[fnp]]<-stars::read_stars(file.path(top,fn));
-    if (params$testing) plot(rasters[[fnp]]);
-  }
-  crs = sf::st_crs(rasters[[1]]);
+```{r SedMeths_GetSedMaps, eval=includeSedMaps}
+  #--get sediment characteristics maps
+  fn<-file.path(s$dirs$SedAnls,"02_SedimentAnalyses",
+                 "rda_Step01_InterpolatedSedimentCharacteristicsMaps.RData");
+  lstSedMaps = wtsUtilities::getObj(fn);
 ```
 
-@SomertonEtAl2013 found that sediment grain size was an important spatial covariate, along with bottom depth, in characterizing haul-level selectivity for snow crab in the NMFS 83-112 trawl gear. Taking sediment samples is not part of the standard NMFS EBS shelf survey protocols, so sediment samples coincident with NMFS survey haul locations are generally unavailable. Consequently, we followed @SomertonEtAl2013 and used (an updated version of) the EBSSED-2 database [@EBSSED2] as the basis for estimating sediment characteristics at paired haul locations. Values for sediment mean grain size (in -log($\phi$) units) and sorting coefficient (reflecting the variance in sediment grain size) at the NMFS survey haul locations were interpolated from rasters (Figures [-@fig-SedMeths-PhiMap] and [-@fig-SedMeths-SortingMap]) created using co-kriging geostatistics function in ArcGIS [@REF] from sediment core data collected across the EBS shelf and slope contained in the EBSSED-2 database. 
+@SomertonEtAl2013 found that sediment grain size was an important spatial covariate, along with bottom depth, in characterizing haul-level selectivity for snow crab in the NMFS 83-112 trawl gear. Taking sediment samples is not part of the standard NMFS EBS shelf survey protocols, so sediment samples coincident with NMFS survey haul locations are generally unavailable. Consequently, we followed @SomertonEtAl2013 and used an updated version of the EBSSED-2 database [@EBSSED2] as the basis for estimating sediment characteristics at paired haul locations. Values for sediment mean grain size (in -log($\phi$) units) and sorting coefficient (reflecting the variance in sediment grain size) at the NMFS survey haul locations were interpolated from rasters (Figures [-@fig-SedMeths-PhiMap] and [-@fig-SedMeths-SortingMap]) created using co-kriging geostatistics function in ArcGIS [@ArcGIS] from sediment core data collected across the EBS shelf and slope contained in the EBSSED-2 database. 
 
-```{r}
+```{r, eval=includeSedMaps}
 #| label: fig-SedMeths-PhiMap
-#| fig-cap: "Distribution of mean grain size (phi units), based on co-kriging point values from the EBSSED-2 database using geostatistics functions in ArcGIS."
-#| dependson: create_sbs_station_maps
-#| cache: true
+#| fig-width: 6.5
+#| fig-asp: 1.2
   #--plot map of phi
-  prj  = stars:::st_transform_proj.stars(rasters[[1]],crs=bmls$map_scale$crs);
-  p = ggplot() + bmls$land + bmls$bathym + bmls$theme + 
-        stars::geom_stars(data=prj) + 
-        bmls$map_scale + 
-        scale_fill_viridis_c(name="mean\ngrain\nsize\n(phi units)",option="magma")
-  lstFigs = c(lstFigs,wtsQMD::printGGplot(p));
-  # if (!isPDF) print(p) else {
-  #   lbl = getLabel();
-  #   cap = wtsQMD::getFigCaption();
-  #   pth = file.path(dirFigs,basename(xfun::with_ext(knitr::fig_path(),def_ext)));
-  #   lstFigs[[lbl]] = list(lbl=lbl,cap=cap,pth=pth,wid=def_wid,dpi=def_dpi);
-  #   ggsave(pth,plot=p,width=def_wid,height=def_wid/def_asp,units="in",dpi=def_dpi);
-  #   rm(lbl,cap,pth);
-  # }
+  p = lstSedMaps$phi$p
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(p,cap=lstSedMaps$phi$cap));
+  rm(p);
 ```
 
-```{r}
+```{r, eval=includeSedMaps}
 #| label: fig-SedMeths-SortingMap
-#| fig-cap: "Distribution of grain size sorting coefficient, based on co-kriging point values from the EBSSED-2 database using geostatistics functions in ArcGIS."
-#| dependson: create_sbs_station_maps
-#| cache: true
-  #--plot map of phi
-  prj  = stars:::st_transform_proj.stars(rasters[[2]],crs=bmls$map_scale$crs);
-  p = ggplot() + bmls$land + bmls$bathym + bmls$theme + 
-        stars::geom_stars(data=prj) + 
-        bmls$map_scale + 
-        scale_fill_viridis_c(name="sorting\ncoefficient",option="magma")
-  lstFigs = c(lstFigs,wtsQMD::printGGplot(p))
-  rm(prj);
+#| fig-width: 6.5
+#| fig-asp: 1.2
+  p = lstSedMaps$srt$p;
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(p,cap=lstSedMaps$srt$cap));
+  rm(p,lstSedMaps);
 ```
 
 
 ## Haul-level selectivity {#sec-Methods-HaulSel}
 
+<!-- ## Methods-HaulLvlSel1 -->
+```{r Methods-HaulLvlSel1, child=file.path(s$dirs$HaulLvl,"q01_MGCV_PrelimCalcs.qmd"),eval=TRUE}
+```
+
+### Models 
+
+The proportion of individuals caught in paired haul *h* in size bin *z* by the target gear relative to all individuals caught in the size bin, $p_{h,z}$, is related to the ratio of the target to reference gear selectivities $r_{h,z}$ by
+
+$$logit(p_{h,z}) = ln(\frac{p_{h,z}}{1-p_{h,z}}) = ln(R_{h,z}) + ln(q_h)$$
+
+where $q_h$ is the ratio of gear expansion factors $\frac{S_h^t \cdot A_h^t}{S_h^tr \cdot A_h^r}$ ($S_h^x$ is the sampling fraction and $A_h^x$ is the area swept for gear $x$ on haul $h$).
+
+A number of candidate paired-haul selectivity models were evaluated by sex to select the "best" sex-specific models for NMFS Tanner crab haul selectivity under the assumption that BSFRF gear selectivity was 1 for all Tanner crab sizes (such that the selectivity ratio $R$ is equivalent to the NMFS selectivity). These included binomial models fit to the observed proportions $p_{h,z}$ and Tweedie models fit to the observed ln-scale selectivity ratio $ln(R_{h,z}) = logit(p_{h,z}) - ln(q_h)$. 
+
+All candidate models were implemented as generalized additive models (GAMs) using the *gam* function from the R package *mgcv* [@Wood2011; @Wood2017] and fit with various non-parametric "smooth" functions to evaluate potential main effects and two-way interactions of size ($z$), gear depth ($d$), bottom temperature ($t$), and local sediment characteristics ($-log_2(\phi)$, denoted as $f$ in the following, and sorting coefficient $s$) on NMFS gear size selectivity represented by the general form
+
+$$
+\begin{split}
+ln(R_{h,z}) = \alpha + &s(z) + \sum_i {\beta_i \cdot s_i(x_{i,h})} \: + \\
+&\sum_i \gamma_i \cdot s_i(z,x_{i,h}) + \sum_i {\delta_{i,j} \cdot s_{i,j}(x_{i,h},x_{j,h})} 
+\end{split}
+$$ {#eq-LnR}
+
+where $\alpha$ is a global intercept, the $s$'s represent smooth functions, and the $\beta_i$'s, $\gamma_i$'s, and $\delta_{i,j}$'s are 1 or 0 to include/exclude the associated smooth term. The first two terms (intercept $\alpha$ and main size effect $s(z)$) were common to all models. Candidate models of additional complexity that included environmental covariates were created by setting the $\beta_i$, $\gamma_i$, and $\delta_{i,j}$ coefficients to 0 or 1 to include or exclude the associated smooth term in the model. All combinations were evaluated. The smooth terms were implemented using the "tensor interaction" *mgcv* function *ti*, which was appropriate for evaluating the significance of individual terms with the "ts" basis. The "ts" basis is a thin plate spline with extra shrinkage for each variable in the smooth function [@Wood2011; @Wood2017]. Model estimation used a Laplace approximation to restricted maximum likelihood (REML) as the optimization method for all models  [@Wood2011; @Wood2017]. @Wood2011 suggests this may be the most effective choice among the alternatives available in *mgcv*.
+
+For both assumed distributions, the suite of candidate models outlined above was evaluated by sex for out-of-sample performance using k-fold generalized cross validation (GCV) with 20 "folds". Fold selection consisted of randomizing the order of paired haul size-specific observations across all years and excluding consecutive sets of 5% of the observations from the data used to fit a particular candidate model. The candidate was then evaluated by its ability to predict the out-of-sample data and the mean GCV score over the 20 folds was used to rank the candidate model configurations to identify the "best" model. 
+In addition to the models with environmental covariates described ablove, a model that treated the haul-level variability as random effects was also evaluated for both distributions.
+
+#### Bionomial models with haul-level environmental covariates
+
+Candidate binomial models were fit to the sex-specific observed proportion of Tanner crab caught by 5-mm CW size bin in the NMFS gear using terms from the following full model expressed as an *mgcv* formula:
+
+$$
+\begin{split} 
+  p_{h,z} \: \sim \: &s(z,bs="ts",k=k1) +\\
+            &ti(d,bs="ts",k=k2)   + ti(t,bs="ts",k=k2)   + \\
+            &ti(f,bs="ts",k=k2)   + ti(s,bs="ts",k=k2)+\\
+            &ti(z,d,bs="ts",k=c(k1,k2)) + ti(z,t,bs="ts",k=c(k1,k2)) + \\
+            &ti(z,f,bs="ts",k=c(k1,k2)) + ti(z,s,bs="ts",k=c(k1,k2)) 
+\end{split}
+$$ {#eq-mgcv-Binomial}
+
+where the smoothing constants $k1$ and $k2$ were set to 10 and 8, respectively. The number of measured crab in a size bin was used as the sample size and $ln(q_h)$ was entered as a haul-specific constant offset.
+             
+#### Bionomial model with haul-level random effects
+
+The binomial model with haul-level random effects was implemented in *mgcv* using 
+
+$$p_{h,z} \: \sim \: s(z,bs="ts",k=k1) + ti(z,h,bs="fs",k=k1) $$ {#eq-mgcv-BinomialRE}
+where $k1$ was 10.
+
+#### Tweedie models with haul-level environmental covariates
+
+Candidate Tweedie models were fit to the sex-specific observed proportion of Tanner crab caught by 5-mm CW size bin in the NMFS gear using terms from the following full model expressed as an *mgcv* formula:
+
+$$
+\begin{split} R_{h,z} \: \sim \: &s(z,bs="ts",k=k1) +\\
+             &ti(d,bs="ts",k=k2)   + ti(t,bs="ts",k=k2) + \\ 
+             &ti(f,bs="ts",k=k2)   + ti(s,bs="ts",k=k2)+\\
+             &ti(z,d,bs="ts",k=c(k1,k2)) + ti(z,t,bs="ts",k=c(k1,k2)) + \\
+             &ti(z,f,bs="ts",k=c(k1,k2)) + ti(z,s,bs="ts",k=c(k1,k2)) 
+\end{split}
+$$ {#eq-mgcv-Tweedie}
+
+where a log link function was specified and smoothing constants $k1$ and $k2$ were set to 10 and 8. Observed R values greater than 10 wre excluded.
+
+#### Tweedie model with haul-level random effects
+
+The Tweedie model with haul-level random effects was implemented in *mgcv* using 
+
+$$R_{h,z} \: \sim \: s(z,bs="ts",k=k1) + ti(z,h,bs="fs",k=k1) $$ {#eq-mgcv-TweedieRE}
+
+where a log link function was specified and $k1$ was set to 10. Observed R values greater than 10 wre excluded.
 
 <!-- references -->
 ```{r refs_Methods,eval=!knitr::opts_knit$get("child")&!isPDF,results='asis'}

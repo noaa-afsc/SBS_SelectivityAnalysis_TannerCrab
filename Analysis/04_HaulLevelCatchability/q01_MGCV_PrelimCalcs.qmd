@@ -129,10 +129,25 @@ params:
     #--for debugging: ;
     if (file.exists(fn)) s = wtsUtilities::getObj(fn);
   }
+  dirThs = s$dirs$HaulLvl;
   ##--
 ```
 
-## "Raw" haul-level data
+### "Raw" haul-level data
+
+Paired NMFS and BSFRF hauls from the SBS studies were identified by station id, haul date and time, and distance between starting locations. <!--The NMFS hauls were conducted as part of the annual EBS summer trawl survey using a survey-standard 83-112 Eastern bottom trawl towed on-bottom at \~3 kts for 30 minutes ([@fig-MGCV1-GearDescr]) while the somewhat smaller BSFRF nephrops gear was towed on-bottom at \~2 kts for only 5 minutes. For both gears, standard NMFS EBS survey haul characteristics (start location, on-bottom tow duration, tow distance, area swept, mean haul depth, mean gear-level temperature) were available. Sex, size (carapace width, CW), shell condition, and (for females) maturity state were recorded for all Tanner crab unless the catch was particularly large, in which case individual measurements were taken on a subsample and an expansion factor was determined. 
+
+-->In general, more crab were caught by the NMFS gear relative to the BSFRF gear except at the smallest sizes (< 25 mm CW; Figures [-@fig-MGCV1-ResultsM] and [-@fig-MGCV1-ResultsF]) because the area swept by the NMFS gear was \~6 *x* larger than that of the BSFRF gear. When corrected for the difference in areas swept and subsampling, CPUE for the BSFRF gear was generally higher at all sizes, although many exceptions also occurred (i.e., where the circles indicating the values of $ln(R)$ are above 0 in the righthand column of each figures).  
+
+```{r fig-MGCV1-GearDescr,eval=FALSE}
+#| results: asis
+#| fig-width: 9
+  fn = wtsQMD::getImageFN(file.path(s$dirs$SBS_Data,"SBS_GearComparison.pdf"));
+  cap = paste0("Comparison of the NMFS and BSFRF survey gear ",
+               "and tow characteristics.")
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(NULL,cap=cap,pth=fn,ori="L"));
+
+```
 
 ```{r MGCV1-GetHaulLevelProps"}
   dfrPropsAllYears   = wtsUtilities::getObj(file.path(dirThs,"rda_Step1b_dfrPropsAllSBSYears.RData"));
@@ -193,7 +208,7 @@ plotProps<-function(x_){
   lstFigs = c(lstFigs,wtsQMD::printGGplot(pg,lbl=lbl,cap=cap,pth=pth,ori="P"));
 ```
 
-## Censored haul-level data
+### Censored haul-level data
 
 ```{r MGCV1-GetTrimmedData}
 lstTrimmedData = wtsUtilities::getObj(file.path(dirThs,"rda_Step2_TrimmedDataList.RData"));
@@ -206,7 +221,7 @@ lstTrimmedFinal = lstTrimmedData$lstTrimmedFinal;
 n_min = lstTrimmedFinal$n_min;
 ```
 
-For SBS paired hauls, the ratio of the NMFS area swept to the BSFRF area swept was expected to be ~`r ASRs[2]`. Area-swept ratios outside the range {`r ASRs[1]`, `r ASRs[3]`} were regarded as indicative of a problem with one or both of the hauls and the associated paired hauls were dropped from further analysis ([@fig-MGCV1-ASRs1]). Applying this criterion resulted in dropping `r nrw_drop` paired hauls and `r nrw_orig-nrw_edit` size composition records (Figures [-@fig-MGCV1-ASRs2] and [-@fig-MGCV1-ASRs3]). An additional `r nrow(lstTrimmedASRs$dfrDat)-nrow(lstTrimmedFinal$dfrDat)` size composition records were dropped after requiring that each reflected a minimum of `r n_min` sampled individuals. This resulted in a total of `r nrow(lstTrimmedFinal$dfrDat)` used in the haul-level selectivity analyses.
+For SBS paired hauls, the ratio of the NMFS area swept to the BSFRF area swept was expected to be ~`r ASRs[2]`. Area-swept ratios outside the range {`r ASRs[1]`, `r ASRs[3]`} were regarded as indicative of a problem with one or both of the hauls and the associated paired haul were dropped from further analysis ([@fig-MGCV1-ASRs1]). Applying this criterion resulted in dropping `r nrw_drop` paired hauls and `r nrw_orig-nrw_edit` size composition records (Figures [-@fig-MGCV1-ASRs2] and [-@fig-MGCV1-ASRs3]). An additional `r nrow(lstTrimmedASRs$dfrDat)-nrow(lstTrimmedFinal$dfrDat)` size composition records were dropped after requiring that each reflected a minimum of `r n_min` sampled individuals ([@fig-MGCV1-MinNs1]). This resulted in a total of `r nrow(lstTrimmedFinal$dfrDat)` used in the haul-level selectivity analyses ([@fig-MGCV1-MinNs2]).
 
 ```{r}
 #| label: fig_MGCV1-ASRs1
@@ -265,10 +280,6 @@ For SBS paired hauls, the ratio of the NMFS area swept to the BSFRF area swept w
   pth = wtsQMD::getFigFN();
   lstFigs = c(lstFigs,wtsQMD::printGGplot(lstTrimmedFinal$ps$p2,lbl=lbl,cap=cap,pth=pth,ori="P"));
 ```
-
-<!-- # Chapter 1 {#sec-Chap1} -->
-<!-- ```{r main_Chap1, child=file.path(child_path$peek(),"q01_Chap1.qmd"),eval=TRUE} -->
-<!-- ``` -->
 
 <!-- references (NOTE: delete '&&FALSE' from `eval` when ref.s are added to this qmd)-->
 ```{r refs_MGCV1,eval=(!knitr::opts_knit$get("child")&&FALSE),results='asis'}

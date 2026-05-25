@@ -1,0 +1,713 @@
+---
+title: "SBS Studies: Male Haul-level Catchability Results"
+author:
+- name: William T. Stockhausen
+  affiliations:
+    - id: afsc-refm
+      name: "Alaska Fisheries Science Center"
+      department: "Resource Ecology and Fisheries Management"
+      address: 
+        - "7600 Sand Point Way N.E."
+        - "Seattle, Washington 98115-6349"
+date: '`r format(Sys.time(), "%b %e, %Y")`'
+fontsize: 11pt 
+number-sections: true
+number-depth: 3
+reference-location: document
+reference-section-title: References
+bibliography: '`r path.expand("~/Work/Projects/Bibliography/AllRefs.bib")`'
+csl: '`r system.file("files/CJFAS.csl",package="wtsQMD")`'
+link-citations: true
+crossref:
+  chapters: false      # prepend label reference numbers by chater number?
+  fig-title: Figure    # for caption: default is "Figure")
+  tbl-title: Table     # for caption: default is "Table")
+  title-delim: "."     # for caption: default is ":")
+  fig-prefix: Figure   # for in-text (use [-@fig-ref] to drop prefix in text)
+  tbl-prefix: Table    # for in-text (use [-@tbl-ref] to drop prefix in text)
+  fig-labels: arabic    # options are arabic, roman, roman i, alpha x, alpha X; latter two starting from x/X
+  tbl-labels: arabic    # options are arabic, roman, roman i, alpha x, alpha X; latter two starting from x/X
+  subref-labels: alpha a # options are arabic, roman, roman i, alpha x, alpha X; latter two starting from x/X
+  ref-hyperlink: true    # references are hyperlinked if true
+format: 
+  html: 
+    df-print: paged
+    toc: true
+    toc-location: right
+    fig-width: 8
+    fig-asp: 0.4
+    fig-dpi: 100
+    embed-resources: true
+    include-in-header: 
+      - '`r system.file("files/in-line_math_mode.html",package="wtsQMD")`'
+  pdf:
+    documentclass: scrartcl
+    toc: false
+    fig_crop: false
+    keep-tex: false
+    fig-width: 6.5
+    fig-asp: 0.4
+    geometry:
+      - left=1.0in
+      - right=1.0in
+      - top=1.0in
+      - bottom=1.0in
+      - textwidth=6.5in
+      - showframe=false
+    include-in-header: 
+      - text: |
+          \usepackage{placeins}
+          \extrafloats{500}
+          \maxdeadcycles=10000
+          \usepackage{fontspec}
+          \usepackage{multicol}
+          \usepackage{hhline}
+          \newlength\Oldarrayrulewidth
+          \newlength\Oldtabcolsep
+      - file: '`r system.file("files/ltx_ExtraLatexIncludes.tex",package="wtsQMD")`'
+echo: false
+message: false
+warning: false
+results: 'hide'
+keep-md: true
+keep-yaml: false
+editor: source
+editor_options: 
+  chunk_output_type: console
+concordance: true
+params:
+  setup: !expr 'system.file("files/qmd_setup.R",package="wtsQMD")'
+  testing: false
+  reorderTables: false   #--issue with finding "range" of table values  (don't use)
+  reorderFigures: false  #--issue with finding "range" of figure values (don't use)
+---
+<!-- IMPORTANT: if used as a child doc, all chunk labels must be unique within the overall document -->
+
+<!-- 
+  NOTEs: 
+     * child_path$peek() gives path to current script.
+     * before starting a child document, do 
+         "child_path$push(file.path(child_path$peek(),rel_path))" first, 
+         where rel_path is the relative path to the child
+     * after a child document has finished, do "child_path$pop()" to return to current path value
+-->
+
+<!-- if not child doc, set up required objects -->
+```{r}
+#| label: HaulSelM_setup
+#| eval: !expr '!knitr::opts_knit$get("child")'
+#| results: "asis"
+  testing = params$testing;
+  if (testing) cat(params$setup,"\n\n")
+  source(params$setup);
+  if (testing) cat("root = ",root,"\n\n")
+  reorderTables  = params$reorderTables;
+  reorderFigures = params$reorderFigures;
+```
+
+```{r}
+#| label: setup_HaulSelM
+#| results: 'asis'
+  require(dplyr);
+  require(ggplot2);
+  require(gratia);
+  require(kableExtra);
+  require(mgcv);
+  require(tables);
+  require(tcsamSurveyData);
+  flextable::set_flextable_defaults(font.size=11);
+  Sum = wtsUtilities::Sum;
+  old_thm = ggplot2::theme_set(cowplot::theme_cowplot(font_size = 10) +
+                               cowplot::background_grid() +
+                               cowplot::panel_border());
+  thm = wtsPlots::getStdTheme();
+  options("readr.show_col_types"=FALSE);
+  if (testing) cat("dirThs =",child_path$peek(),"\n\n")
+
+  if (rstudioapi::isAvailable()){
+    dirThs = file.path(rstudioapi::getActiveProject(),"Analysis/04_HaulLevelCatchability");
+  } else if (child_path$peek()!=""){
+    dirThs = child_path$peek();
+  } else {
+    dirThs = ".";
+  }
+  ##--NOTE: take out or modify the following as necessary
+#  if (!exists("s")){               #--need to explicitly load "s" again: "s" exists because mgcv has been loaded
+    if (rstudioapi::isAvailable())
+      fn = file.path(rstudioapi::getActiveProject(),"rda_ProjectSetup.RData");
+    if (child_path$peek()!="")
+      fn = file.path(child_path$peek(),"../../rda_ProjectSetup.RData");
+    #--for debugging: ;
+    if (file.exists(fn)) s = wtsUtilities::getObj(fn);
+#  }
+  ##--
+  dirThs = s$dirs$HaulLvl;
+```
+
+```{r HaulSelM-SourceFcns}
+  source(file.path(dirThs,"r_gam.prefit.functions.R"));
+  source(file.path(dirThs,"r_EvalAllModelsFunctions.R"));
+  source(file.path(dirThs,"r_EvalBestModel.R"));
+  source(file.path(dirThs,"r_PlotModelSmooths.R"));
+  source(file.path(dirThs,"r_PredictionsAndPlots.R"));
+```
+
+### Males {#sec-HaulSelM-Res}
+
+The joint distribution for the numbers of male Tanner crab caught by gear type in a paired haul in the same 5-mm CW size bin is illustrated in [@fig-HaulSelM-Data]. Haul/size bins where the total number of males caught was less than 5 were excluded from the data sets fit by the models described below as having inadequate sample sizes. The NMFS gear caught no crab in a size bin when the paired BSFRF gear caught at least five in 246 cases whereas the BSFRF gear caught no crab in only 150 cases when the paired NMFS gear caught at least five crab.
+
+```{r HaulSelM-BinMods-GetData}
+  lst = wtsUtilities::getObj(file.path(dirThs,"CrossVal_Males/rda_Step3a.CensoredDataAndGridsList.Males.RData"));
+  #--data--
+  dfrDat = lst$dfrDat;
+  #--prediction grid--
+  grdPrd = list(z=lst$grids$z,d=lst$meds$d,t=lst$meds$t,f=lst$meds$f,s=lst$meds$s,h=factor("any"));
+  rm(lst);
+```
+
+```{r fig_HaulSelM-Data}
+#| results: asis
+#| fig-width: 6.5
+#| fig-asp: 1.0
+  p = wtsPlots::ggMarginal_Hist2D(dfrDat |> dplyr::mutate(nB=ifelse(nB>10,10,nB),
+                                                          nN=ifelse(nN>10,10,nN)),
+                                  nN,nB,
+                                  after_stat_var="count",
+                                  bins=12,
+                                  binwidths=1.0,
+                                  xlab="NMFS numbers caught",
+                                  ylab="BSFRF numbers caught",
+                                  xparams=list(limits=c(-1.5,10.5),breaks=-1:9+0.5,labels=0:10,expand=c(0,0)),
+                                  yparams=list(limits=c(-1.5,10.5),breaks=-1:9+0.5,labels=0:10,expand=c(0,0)),
+                                  #legend.position=c(0.01,0.99),
+                                  legend.position=c(0.01,0.01),
+                                  legend.justification=c(0,0));
+  cap = paste0("Joint histogram of numbers of males caught per size bin per SBS haul. ",
+               "Catch numbers > 10 have been aggregated into the number = 10 bin. ",
+               "Any size bin/haul with less than 5 males caught between both gear types have been excluded.");
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(p,cap=cap,ori="p"));
+  rm(p);
+```
+
+#### Results for binomial models with environmental covariates {#sec-HaulSelResM-BinMods}
+
+The model including smooth functions for crab size, depth, temperature, and sorting as main effects and an interaction between size and grain size (`s(z)+ti(d)+ti(t)+ti(s)+ti(z,f)`) was considered to be the best of the candidate binomial models that included environmental covariates, based on selecting the simplest 'equivalent' model after a comparison of
+the mean and range of GCV scores across the models ([@fig-HaulSelM-BinMods-Scrs]). This model also exhibited the lowest mean AIC and predicted R-squared values and all folds passed *mgcv*'s concurvity test. The size-only model ranked 32nd out of the 256 candidate models.
+
+The five models with the best GCV scores and the size-only model exhibited remarkably similar predictions of size-dependent catchability in the absence of environmental effects ([@fig-HaulSelM-BinMods-BaseSels]). The size-only effects increased in two logistic curve-like sweeps from 0 to 0.25 as size increased from 15 to 50 mm, then to ~0.5 from 50 to 100 mm CW. While the size-only model remained at ~0.5 up to ~135 mm CW, the other models increased again to ~0.6 at 125 mm CW. Above 135 mm CW the estimated curves diverged and the confidence intervals of all the models increased dramatically.
+
+The partial effects of size, temperature, and grain size are illustrated for the best model 
+(`s(z)+ti(d)+ti(t)+ti(s)+ti(z,f)`) in Figures [-@fig-HaulSelM-BinModBest-Smth1]-[-@fig-HaulSelM-BinModBest-Smth4]. The ln-scale size effect increased rapidly between 15 and 50 mm CW, then increased much more gradually up to 150 mm CW ([@fig-HaulSelM-BinModBest-Smth1]) while ln-scale partial residuals exhibited relatively wide ranges below 60 mm CW and above 110 mm CW. The ln-scale effect of depth were slightly positive for depths between 40 and 80 m, slightly negative from 80 to 120 m, and slightly positive again below 120 m  ([@fig-HaulSelM-BinModBest-Smth2]). The ln-scale temperature effect was negative at temperatures below 4 ^o^C and close to zero above it ([@fig-HaulSelM-BinModBest-Smth3]). The ln-scale effect of the sediment sorting coefficient was slightly positive for values of $s$ below 1 (moderately sorted), somewhat negative for values from 1 to 3 (poorly sorted), and slightly positive again for values above 3 (very poorly sorted). The ln-scale partial effect of the interaction between size and grain size for small crab (< 50 mm CW) was positive in coarse sand ($\phi < 2.5$) but slightly negative in medium to very fine sand ($\phi > 2.5$) ([@fig-HaulSelM-BinModBest-Smth4]). For larger males (> 50 mm CW), the trends with grain size were reversed, but with much smaller effect sizes.
+
+Residuals to the best binomial model simulated using the DHARMa R package [@DHARMa] passed the package's dispersion test (p=0.080) but not the KS or outlier tests (p<0.001 for both; [@fig-HaulSelM-BinModBest-Resids]). 
+
+Haul-specific catchability curves for male Tanner crab were predicted for all hauls from 1982-2023 for the NMFS EBS trawl survey using the best binomial model, then averaged by year to obtain estimates of annual "survey-level" catchability after weighting by the size-specific CPUE for each haul ([@fig-HaulSelM-BinModBest-AllYrs-Wgtd]). The majority of the annual weighted-average curves are similar to the size-only selectivity curves ([@fig-HaulSelM-BinMods-BaseSels]), exhibiting an increase with size similar to two "stacked" logistic curves, with an increasing trend to ~80 mm CW, a plateau from 80-100 mm CW, a second increasing trend to ~ 125 mm CW, followed by a plateau or a gently decreasing trend above 125 mm CW. Fully-selected catchability for these curves ranged from ~0.4 to ~0.7. In several years, however, the annual curves were substantially different: most exhibiting strong peaks at sizes < 100 mm CW with catchability above 1.
+
+```{r HaulSelM-BinMods-Def}
+  #--extract data within size limits----
+  dfrDatp   = dfrDat |> dplyr::filter(between(z,15,150));
+
+  lvls = c("any",unique(dfrDatp$h));
+  dfrDatpp = dfrDatp |> dplyr::mutate(h=factor(h,levels=lvls));
+  rm(lvls);
+
+  #--BINOMIAL regression  models for lnR----
+  famB = stats::binomial(link="logit");
+  #--------ALL Z 2-WAY INTERACTIONS--------------------------
+  ks=c(20,10);
+  k1 = ks[1]; k2 = ks[2];
+  frmla  = p~s(z,bs="ts",k=k1)   +
+             ti(d,bs="ts",k=k2)   + ti(t,bs="ts",k=k2)   + ti(f,bs="ts",k=k2)   + ti(s,bs="ts",k=k2) +
+             ti(z,d,bs="ts",k=c(k1,k2)) + ti(z,t,bs="ts",k=c(k1,k2)) + ti(z,f,bs="ts",k=c(k1,k2)) + ti(z,s,bs="ts",k=c(k1,k2));
+  mdl_ZE2D  = mgcv::gam(frmla,family=famB,data=dfrDatp,select=FALSE,method="ML",fit=FALSE,
+                         offset=lnq,weights=n);
+```
+
+```{r fig_HaulSelM-BinMods-Scrs}
+#| results: asis
+#| fig-width: 9
+#| fig-asp: 0.6
+  mdl = mdl_ZE2D;
+  dfrScrs = wtsUtilities::getObj(file.path(dirThs,"CrossVal_Males/rda_Step3b2.BinomialModels_Scrs.RData"));
+
+  #--calculate mean scores
+  dfrMnScrs = dfrScrs |> dplyr::group_by(i,smths) |> 
+                dplyr::summarize(n=n(),
+                                mnScrTst=mean(scrTst),
+                                mnAIC=mean(aic),
+                                mnRsrPrd=mean(rsqr_prd),
+                                numConcrvTst=sum(concrv_tst)) |> 
+                dplyr::arrange(dplyr::desc(numConcrvTst),dplyr::desc(mnScrTst)) |> 
+                dplyr::filter(n>18,numConcrvTst>10) |> 
+                dplyr::arrange(dplyr::desc(mnScrTst));
+
+  #--compare top 5 models + base by scores
+  sel_mdls = unique(c(dfrMnScrs[1:5,"smths"]$smths,"s(z)"));
+  p1 = ggplot(dfrScrs |> dplyr::filter(smths %in% sel_mdls) |> 
+                dplyr::mutate(smths=factor(smths,levels=sel_mdls)),
+              aes(x=smths,y=scrTst)) + geom_boxplot() + geom_point() + 
+         geom_point(data=dfrMnScrs |> dplyr::filter(smths %in% sel_mdls) |> 
+                      dplyr::mutate(smths=factor(smths,levels=sel_mdls)),
+                    mapping=aes(x=smths,y=mnScrTst),shape=23,size=6) +
+         geom_hline(data=dfrMnScrs |> dplyr::filter(smths %in% sel_mdls[1]),
+                    aes(yintercept=mnScrTst),linetype=3) + 
+         labs(y="GCV score",subtitle="binomial models") + 
+         wtsPlots::getStdTheme() + 
+         theme(axis.text.x=element_text(size=12,angle=345,hjust=0),
+               axis.title.x=element_blank());
+  best_trms = sel_mdls[1];
+  cap = paste0("Scores from the top-ranking binomial models, plus the base model, for males. ",
+               "Diamond: mean score; ",
+               "points: fold-specific scores; box: box-and-whiskers plot indicating median and first and third quantiles; ",
+               "dotted line indicate the best mean score. ",
+               "The model with smooth terms '",best_trms,"' was considered to be the best, ",
+               "based on selecting the simplest 'equivalent' model after a comparison of ",
+               "the mean and range of the scores across the models.");
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(p1,cap=cap,ori="L"));
+  rm(dfrScrs,p1,best_trms,cap);
+```
+
+```{r fig_HaulSelM-BinMods-BaseSels}
+#| results: asis
+#| fig-cap: "Base selectivity (no covariate effects) estimated from the top-ranking binomial models for males." 
+#| fig-width: 6.5
+#| fig-asp: 0.8
+  lstMdls = list();
+  for (sel_mdl in sel_mdls[!is.na(sel_mdls)]){
+    #--sel_mdl = sel_mdls[!is.na(sel_mdls)][1];
+    idx  = (dfrMnScrs |> dplyr::filter(smths==sel_mdl))$i;
+    lstMdls[[sel_mdl]] = evalBestModel(mdl,ks,idx);
+  }
+
+  lstPrd = list();
+  for (sel_mdl in sel_mdls[!is.na(sel_mdls)]){
+    lstPrd[[sel_mdl]]  = prdMod(lstMdls[[sel_mdl]],trms=c("(Intercept)","s(z)"),type="link",lst=grdPrd,p=0.10) |> 
+                           dplyr::mutate(trms=sel_mdl);
+  }
+  dfrPrd = dplyr::bind_rows(lstPrd) |> 
+            dplyr::mutate(emp_sel=exp(emp_sel),
+                          lci=exp(lci),
+                          uci=exp(uci));
+  
+  p1 = ggplot(dfrPrd,aes(x=z,y=emp_sel,ymin=lci,ymax=uci,colour=trms,fill=trms)) + 
+        geom_ribbon(alpha=0.3) + geom_line() + 
+        geom_hline(yintercept=c(0.0,0.5,1.0),linetype=3) + 
+        scale_y_continuous(limits=c(0,1.5),oob=scales::squish) + 
+        labs(x="size (mm CW)",y="base selectivity",colour="model terms",fill="model terms") + 
+        wtsPlots::getStdTheme() + 
+        theme(legend.position="inside",
+              legend.position.inside=c(0.01,0.99),
+              legend.justification.inside=c(0,1));
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(p1,ori="P"));
+  #rm(dfrMnScrs,lstMdls,sel_mdl,sel_mdls,idx,lstPrd,dfrPrd,p1);
+```
+
+```{r HaulSelM-BinModBest-SelFcn}
+  best_mdl = wtsUtilities::getObj(file.path(dirThs,"CrossVal_Males/rda_Step3b3b.BinomialModels_BestModel.RData"));  
+  plts1 = plotModelSmooths(best_mdl);
+```
+
+```{r fig_HaulSelM-BinModBest-Smth}
+#| results: asis
+#| fig-width: 6.5
+#| fig-asp: 0.8
+  trms = names(plts1);
+  ctr=0;
+  for (trm in trms){
+    ctr=ctr+1;
+    lbl = wtsQMD::getLabel(ctr); 
+    pth = wtsQMD::getFigFN(ctr);
+    cap = paste0(plts1[[trm]][[1]][[1]]$cap," Residuals beyond y-axis bounds are plotted at the bound.");
+    plt = plts1[[trm]][[1]][[1]]$p + wtsPlots::getStdTheme();
+    if (plts1[[trm]][[1]][[1]]$type!="2d"){
+      plt = plt + 
+            geom_hline(yintercept=0.0,linetype=3) + 
+            scale_y_continuous(limits=c(-5,5),oob=scales::oob_squish);
+    }
+    lstFigs = c(lstFigs,wtsQMD::printGGplot(plt,pth=pth,lbl=lbl,cap=cap,ori="P"));
+  }
+  rm(plt,cap,lbl,pth,trms,ctr,plts1);
+```
+
+```{r fig_HaulSelM-BinModBest-Resids} 
+#| results: asis
+#| fig-cap: "DHARMa residuals from the 'best' binomial model for males. Left: quantile-quantile plot for observed and expected residuals under the null hypothesis. Right: quantile deviations for residuals."
+#| fig-width: 9
+#| fig-asp: 0.6
+  resSimMdl = DHARMa::simulateResiduals(best_mdl);
+  lstFigs = c(lstFigs,wtsQMD::printRGraphics(expression(plot(resSimMdl)),ori="L"));
+  rm(best_mdl,resSimMdl);
+```
+
+```{r HaulSelM-getAllSelFcns-BinModBest}
+  dfrPrd = wtsUtilities::getObj(file.path(dirThs,"CrossVal_Males/rda_Step4a.Males.BinomialModel_Best.AllPredicted.SelFcns.RData"));
+
+```
+
+```{r fig_HaulSelM-BinModBest-AllYrs-UnWgtd, eval=FALSE}
+#| results: asis
+#| fig-cap: "Haul-specific and annual unweighted mean catchability curves for males, estimated using the best binomial model with  covraiates."
+#| fig-width: 9
+#| fig-asp: 0.6
+  dfrPrdAvg = dfrPrd |> 
+                dplyr::group_by(y,z) |> 
+                dplyr::summarize(emp_sel=mean(emp_sel,na.rm=TRUE)) |> 
+                dplyr::ungroup();
+  
+  yrs = 1982:2023;
+  plt = ggplot(dfrPrd |> dplyr::filter(y %in% yrs),aes(x=z,y=emp_sel,colour=as.character(y),group=HAULJOIN)) + 
+          geom_line(linetype=3) + 
+          geom_hline(yintercept=c(0.0,0.5,1.0),linetype=3) + 
+          geom_line(data=dfrPrdAvg |> dplyr::filter(y %in% yrs),aes(group=NA),linewidth=2) + 
+          labs(x="size (mm CW)",y="predicted selectivity",colour="year") + 
+          wtsPlots::getStdTheme()+
+          theme(legend.position="none");
+# yrs = 1982:2023;
+# ggplot(dfrPrdAvg |> dplyr::filter(y %in% yrs),aes(x=z,y=emp_sel,colour=as.character(y))) + 
+#   geom_hline(yintercept=c(0.0,0.5,1.0),linetype=3) + 
+#   geom_line(linewidth=1) + 
+#   labs(x="size (mm CW)",y="predicted selectivity",colour="year") + 
+#   wtsPlots::getStdTheme()+
+#   theme(legend.position="none");
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(plt,ori="L"));
+  rm(dfrPrdAvg,yrs,plt);
+```
+
+```{r fig_HaulSelM-BinModBest-AllYrs-Wgtd}
+#| results: asis
+#| fig-cap: "Haul-specific and annual mean catchability curves for males, weighted by size-specific CPUE, estimated using the best binomial model with  covraiates."
+#| fig-width: 9
+#| fig-asp: 0.6
+  #--calculate CPUE-weighted averages across hauls by year
+  dfrCPUE = wtsUtilities::getObj(file.path(dirThs,"rda_Step4.dfrCPUE_NMFS.RData")) |> 
+              dplyr::filter(SEX=="MALE") |> 
+              dplyr::mutate(N=numCPUE*AREA_SWEPT_VARIABLE) |> 
+              dplyr::select(y=YEAR,HAULJOIN,z=SIZE,N,numCPUE);
+  dfrPrd1 = dfrPrd |> 
+              dplyr::inner_join(dfrCPUE,by=c("y","HAULJOIN","z"));
+  dfrPrd1Avg = dfrPrd1 |> 
+                 dplyr::group_by(y,z) |> 
+                 dplyr::summarise(emp_selC=sum(numCPUE*emp_sel,na.rm=TRUE)/sum(numCPUE),
+                                  emp_selN=sum(N*emp_sel,na.rm=TRUE)/sum(N)) |> 
+                 dplyr::ungroup();
+  yrs = 1982:2023;
+  plt = ggplot(dfrPrd1Avg |> dplyr::filter(y %in% yrs),aes(x=z,y=emp_selC,colour=as.character(y))) + 
+          geom_hline(yintercept=c(0.0,0.5,1.0),linetype=3) + 
+          geom_line(data=,linewidth=1) + 
+          labs(x="size (mm CW)",y="predicted selectivity",colour="year") + 
+          wtsPlots::getStdTheme()+
+          theme(legend.position="none");
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(plt,ori="L"));
+  rm(dfrCPUE,dfrPrd,dfrPrd1,dfrPrd1Avg,yrs,plt);
+```
+
+#### Results for the binomial model with haul-level random effects  {#sec-HaulSelResM-BinModRE}
+
+The catchability curve estimated from the binomial model with haul-level random effects ([@fig-HaulSelM-BinModRE-SelFcn]) exhibited a roughly logistic increase from 0 to 0.48 from 10 to 125 mm CW, reaching its asymptote near 90 mm CW, before decreasing slightly with size above 125 mm CW. The confidence intervals associated with the estimated curve were extremely large above 125 mm CW. 
+
+Residuals to the model simulated using the DHARMa R package [@DHARMa] passed the package's dispersion (p>0.8) and outlier (p > 0.05) tests, but not the KS test (p < 0.01; [@fig-HaulSelM-BinModRE-Resids]).
+
+```{r HaulSelM-BinModRE-GetModel}
+  mdlRE = wtsUtilities::getObj(file.path(dirThs,"CrossVal_Males/rda_Step3b1.BinomialModels_RE.RData"));
+```
+
+```{r fig_HaulSelM-BinModRE-SelFcn}
+#| results: asis
+#| fig-cap: "Estimated haul-level catchability for males based on the random effects binomial model (no covariates)."
+#| fig-width: 9
+#| fig-asp: 0.6
+  dfrPrd = prdMod(mdlRE,trms=c("all"),type="link",lst=grdPrd,p=0.10) |> 
+            dplyr::mutate(emp_sel=exp(emp_sel),
+                          lci=exp(lci),
+                          uci=exp(uci));
+  plt = plotMod(dfrPrd);
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(plt,ori="L"));
+  rm(dfrPrd,plt);
+```
+
+```{r fig_HaulSelM-BinModRE-Resids}
+#| results: asis
+#| fig-cap: "DHARMa residuals from the random effects binomial model for males. Left: quantile-quantile plot for observed and expected residuals under the null hypothesis. Right: quantile deviations for residuals."
+#| fig-width: 9
+#| fig-asp: 0.6
+  resSimMdl = DHARMa::simulateResiduals(mdlRE);
+  lstFigs = c(lstFigs,wtsQMD::printRGraphics(expression(plot(resSimMdl)),ori="L"));
+  rm(resSimMdl);
+```
+
+```{r HaulSelM-BinMods-Cleanup}
+  rm(dfrDatp,dfrDatpp,famB,ks,k1,k2,frmla,mdl_ZE2D,mdl,mdlRE);
+```
+
+#### Results for Tweedie models with environmental covariates {#sec-HaulSelResM-TwdMods}
+
+The model including smooth functions for crab size, temperature, and grain size as main effects and an interaction between size and depth (`s(z)+ti(t)+ti(f)+ti(z,d)`) was considered to be the best of the candidate Tweedie models that included environmental covariates, based on selecting the simplest 'equivalent' model after a comparison of the mean and range of GCV scores across the models ([@fig-HaulSelM-TwdMods-Scrs]). This model also exhibited the lowest mean AIC and predicted R-squared values and all folds passed *mgcv*'s concurvity test. The size-only model ranked 26th out of the 256 candidate models.
+
+The five models with the best GCV scores and the size-only model exhibited remarkably similar predictions of size-dependent catchability in the absence of environmental effects ([@fig-HaulSelM-TwdMods-BaseSels]). The size-only effects increased parabolically from 0 to ~0.4 as size increased from 15 to 45 mm, then linearly to ~0.6 from 50 to 95 mm CW. From 95 mm to 125 mm CW, the curves dipped slightly then returned ~0.6. Above 125 mm CW the estimated curves diverged and the confidence intervals for all the models increased dramatically.
+
+The partial effects of size, temperature, grain size and the interaction between size and depth are illustrated for the best model 
+(`s(z)+ti(t)+ti(f)+ti(z,d)`) in Figures [-@fig-HaulSelM-BinModBest-Smth1]-[-@fig-HaulSelM-BinModBest-Smth4]. Similar to the same curve for the best binomial model with covariates,the ln-scale size effect increased rapidly between 15 and 50 mm CW, then increased much more gradually up to 150 mm CW ([@fig-HaulSelM-TwdModBest-Smth1]). The positive ln-scale partial residuals appear to be constrained while the negative residuals exhibit relatively wide ranges. The ln-scale effect of temperature is slightly positive below 1 ^o^C, somewhat negative from 1.5 to 3.7 ^o^C and slightly positive again from 3.7 to 4.5 ^o^C ([@fig-HaulSelM-TwdModBest-Smth2]). The ln-scale grain size effect was positive for $\phi < 2.6$ (coarse to fine sand), negative for $\phi$ values from 2.6 to 4.5 (fine sand to silt), and positive again at values above 4.5 (silt)  ([@fig-HaulSelM-BinModBest-Smth3]). The ln-scale partial effect of the interaction between size and depth for small crab (< 50 mm CW) was positive for depths < 80 m, negative between 80 and 120 m, and positive again for depths > 120 m ([@fig-HaulSelM-BinModBest-Smth4]), although there were no observations of small crab at depths < 60 m to support the predictions. For large males (> 100 mm CW), the effects with depth were reversed but with smaller effect sizes, additionally, there were more observations at shallow depths but fewer at deeper depths. 
+
+Residuals to the best Tweedie model simulated using the DHARMa R package [@DHARMa] passed all of the package's significance tests (p-values for the dispersion, KS, and outlier tests were all > 0.05; [@fig-HaulSelM-TwdModBest-Resids]). 
+
+Haul-specific catchability curves for male Tanner crab were predicted for all hauls from 1982-2023 for the NMFS EBS trawl survey using the best Tweedie model, then averaged by year to obtain estimates of annual "survey-level" catchability after weighting by the size-specific CPUE for each haul ([@fig-HaulSelM-TwdModBest-AllYrs-Wgtd]). The weighted-average curves were similar in overall shape across years, exhibiting a "double hump" shape similar to that for the size-only curves ([@fig-HaulSelM-TwdMods-BaseSels]) with peaks near 90 and 125 mm CW, with most exhibiting a declining trend in catchability as size increased above 130 mm CW. Catchabilities at the peak near 125 mm CW ranged from 0.35 to 0.85.
+
+```{r HaulSelM-TwdMods-Def}
+  #--extract data within size limits, remove questionable observations (obs w/ high NMFS/low BSFRF)----
+  dfrDatp   = dfrDat |> dplyr::filter(obsR<10, between(z,15,150));
+  lvls = c("any",unique(dfrDatp$h));
+  dfrDatpp = dfrDatp |> dplyr::mutate(h=factor(h,levels=lvls));
+  rm(lvls);
+
+  #--TWEEDIE regression  models for lnR----
+  famTW = mgcv::tw(link="log");
+  #--------ALL Z 2-WAY INTERACTIONS--------------------------
+    ks=c(20,10);
+    k1 = ks[1]; k2 = ks[2];
+    frmla  = obsR~s(z,bs="ts",k=k1)   +
+                   ti(d,bs="ts",k=k2)   + ti(t,bs="ts",k=k2)   + ti(f,bs="ts",k=k2)   + ti(s,bs="ts",k=k2) +
+                   ti(z,d,bs="ts",k=c(k1,k2)) + ti(z,t,bs="ts",k=c(k1,k2)) + ti(z,f,bs="ts",k=c(k1,k2)) + ti(z,s,bs="ts",k=c(k1,k2));
+    mdl_ZE2D  = mgcv::gam(frmla,family=famTW,data=dfrDatp,select=FALSE,method="ML",fit=FALSE);
+```
+
+```{r fig_HaulSelM-TwdMods-Scrs}
+#| results: asis
+#| fig-width: 9
+#| fig-asp: 0.6
+  mdl = mdl_ZE2D;
+  dfrScrs = wtsUtilities::getObj(file.path(dirThs,"CrossVal_Males/rda_Step3b2.LnTweedieModels_Scrs.RData"));
+
+  #--calculate mean scores
+  dfrMnScrs = dfrScrs |> dplyr::group_by(i,smths) |> 
+                dplyr::summarize(n=n(),
+                                mnScrTst=mean(scrTst),
+                                mnAIC=mean(aic),
+                                mnRsrPrd=mean(rsqr_prd),
+                                numConcrvTst=sum(concrv_tst)) |> 
+                dplyr::arrange(dplyr::desc(numConcrvTst),dplyr::desc(mnScrTst)) |> 
+                dplyr::filter(n>18,numConcrvTst>10) |> 
+                dplyr::arrange(dplyr::desc(mnScrTst));
+
+  #--compare top 5 models + base by scores
+  sel_mdls = unique(c(dfrMnScrs[1:5,"smths"]$smths,"s(z)"));
+  p1 = ggplot(dfrScrs |> dplyr::filter(smths %in% sel_mdls) |> 
+                dplyr::mutate(smths=factor(smths,levels=sel_mdls)),
+              aes(x=smths,y=scrTst)) + geom_boxplot() + geom_point() + 
+         geom_point(data=dfrMnScrs |> dplyr::filter(smths %in% sel_mdls) |> 
+                      dplyr::mutate(smths=factor(smths,levels=sel_mdls)),
+                    mapping=aes(x=smths,y=mnScrTst),shape=23,size=6) +
+         geom_hline(data=dfrMnScrs |> dplyr::filter(smths %in% sel_mdls[1]),
+                    aes(yintercept=mnScrTst),linetype=3) + 
+         labs(y="GCV score",subtitle="Tweedie models") + 
+         wtsPlots::getStdTheme() + 
+         theme(axis.text.x=element_text(size=12,angle=345,hjust=0),
+               axis.title.x=element_blank());
+  best_trms = sel_mdls[1];
+  cap = paste0("Scores from the top-ranking Tweedie models for males, plus the base model. ",
+               "Diamond: mean score; ",
+               "points: fold-specific scores; box: box-and-whiskers plot indicating median and first and third; ",
+               "dotted line indicate the best mean score. ",
+               "The model with smooth terms '",best_trms,"' was considered to be the best, ",
+               "based on selecting the simplest 'equivalent' model after a comparison of ",
+               "the mean and range of the scores across the models.");
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(p1,cap=cap,ori="L"));
+  rm(dfrScrs,p1,best_trms,cap);
+```
+
+```{r fig_HaulSelM-TwdMods-BaseSels}
+#| results: asis
+#| fig-cap: "Base selectivity (no covariate effects) estimated from the top-ranking Tweedie models for males." 
+#| fig-width: 6.5
+#| fig-asp: 0.8
+  lstMdls = list();
+  for (sel_mdl in sel_mdls[!is.na(sel_mdls)]){
+    #--sel_mdl = sel_mdls[!is.na(sel_mdls)][1];
+    idx  = (dfrMnScrs |> dplyr::filter(smths==sel_mdl))$i;
+    lstMdls[[sel_mdl]] = evalBestModel(mdl,ks,idx,);
+  }
+
+  lstPrd = list();
+  for (sel_mdl in sel_mdls[!is.na(sel_mdls)]){
+    lstPrd[[sel_mdl]]  = prdMod(lstMdls[[sel_mdl]],trms=c("(Intercept)","s(z)"),type="link",lst=grdPrd,p=0.10) |> 
+                           dplyr::mutate(trms=sel_mdl);
+  }
+  dfrPrd = dplyr::bind_rows(lstPrd) |> 
+            dplyr::mutate(emp_sel=exp(emp_sel),
+                          lci=exp(lci),
+                          uci=exp(uci));
+  
+  p1 = ggplot(dfrPrd,aes(x=z,y=emp_sel,ymin=lci,ymax=uci,colour=trms,fill=trms)) + 
+        geom_ribbon(alpha=0.3) + geom_line() + 
+        geom_hline(yintercept=c(0.0,0.5,1.0),linetype=3) + 
+        scale_y_continuous(limits=c(0,1.5),oob=scales::squish) + 
+        labs(x="size (mm CW)",y="base selectivity",colour="model terms",fill="model terms") + 
+        wtsPlots::getStdTheme() + 
+        theme(legend.position="inside",
+              legend.position.inside=c(0.01,0.99),
+              legend.justification.inside=c(0,1));
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(p1,ori="P"));
+  rm(dfrMnScrs,lstMdls,sel_mdl,sel_mdls,idx,lstPrd,dfrPrd,p1);
+```
+
+```{r HaulSelM-TwdModBest-SelFcn}
+  best_mdl = wtsUtilities::getObj(file.path(dirThs,"CrossVal_Males/rda_Step3b3b.LnTweedieModels_BestModel.RData"));  
+  plts1 = plotModelSmooths(best_mdl);
+```
+
+```{r fig_HaulSelM-TwdModBest-Smth}
+#| results: asis
+#| fig-width: 6.5
+#| fig-asp: 0.8
+  trms = names(plts1);
+  ctr=0;
+  for (trm in trms){
+    ctr=ctr+1;
+    lbl = wtsQMD::getLabel(ctr); 
+    pth = wtsQMD::getFigFN(ctr);
+    cap = paste0(plts1[[trm]][[1]][[1]]$cap," Residuals beyond y-axis bounds are plotted at the bound.");
+    plt = plts1[[trm]][[1]][[1]]$p + wtsPlots::getStdTheme();
+    if (plts1[[trm]][[1]][[1]]$type!="2d"){
+      plt = plt + 
+            geom_hline(yintercept=0.0,linetype=3) + 
+            scale_y_continuous(limits=c(-5,5),oob=scales::oob_squish);
+    }
+    lstFigs = c(lstFigs,wtsQMD::printGGplot(plt,pth=pth,lbl=lbl,cap=cap,ori="P"));
+  }
+  rm(plt,cap,lbl,pth,trms,ctr,plts1);
+```
+
+```{r fig_HaulSelM-TwdModBest-Resids} 
+#| results: asis
+#| fig-cap: "DHARMa residuals from the 'best' Tweedie model for males. Left: quantile-quantile plot for observed and expected residuals under the null hypothesis. Right: quantile deviations for residuals."
+#| fig-width: 9
+#| fig-asp: 0.6
+  resSimMdl = DHARMa::simulateResiduals(best_mdl);
+  lstFigs = c(lstFigs,wtsQMD::printRGraphics(expression(plot(resSimMdl)),ori="L"));
+  rm(best_mdl,resSimMdl);
+```
+
+```{r HaulSelM-getAllSelFcns-TwdModBest}
+  dfrPrd = wtsUtilities::getObj(file.path(dirThs,"CrossVal_Males/rda_Step4a.Males.LnTweedieModel_Best.AllPredicted.SelFcns.RData"));
+```
+
+```{r fig_HaulSelM-TwdModBest-AllYrs-UnWgtd, eval=FALSE}
+#| results: asis
+#| fig-cap: "Haul-specific and annual unweighted mean catchability curves for males, estimated using the best Tweedie model with  covraiates."
+#| fig-width: 9
+#| fig-asp: 0.6
+  dfrPrdAvg = dfrPrd |> 
+                dplyr::group_by(y,z) |> 
+                dplyr::summarize(emp_sel=mean(emp_sel,na.rm=TRUE)) |> 
+                dplyr::ungroup();
+  
+  yrs = 1982:2023;
+  plt = ggplot(dfrPrd |> dplyr::filter(y %in% yrs),aes(x=z,y=emp_sel,colour=as.character(y),group=HAULJOIN)) + 
+          geom_line(linetype=3) + 
+          geom_hline(yintercept=c(0.0,0.5,1.0),linetype=3) + 
+          geom_line(data=dfrPrdAvg |> dplyr::filter(y %in% yrs),aes(group=NA),linewidth=2) + 
+          labs(x="size (mm CW)",y="predicted selectivity",colour="year") + 
+          wtsPlots::getStdTheme()+
+          theme(legend.position="none");
+# yrs = 1982:2023;
+# ggplot(dfrPrdAvg |> dplyr::filter(y %in% yrs),aes(x=z,y=emp_sel,colour=as.character(y))) + 
+#   geom_hline(yintercept=c(0.0,0.5,1.0),linetype=3) + 
+#   geom_line(linewidth=1) + 
+#   labs(x="size (mm CW)",y="predicted selectivity",colour="year") + 
+#   wtsPlots::getStdTheme()+
+#   theme(legend.position="none");
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(plt,ori="L"));
+  rm(dfrPrdAvg,yrs,plt);
+```
+
+```{r fig_HaulSelM-TwdModBest-AllYrs-Wgtd}
+#| results: asis
+#| fig-cap: "Haul-specific and annual mean catchability curves for males, weighted by size-specific CPUE, estimated using the best Tweedie model with  covraiates."
+#| fig-width: 9
+#| fig-asp: 0.6
+  #--calculate CPUE-weighted averages across hauls by year
+  dfrCPUE = wtsUtilities::getObj(file.path(dirThs,"rda_Step4.dfrCPUE_NMFS.RData")) |> 
+              dplyr::filter(SEX=="MALE") |> 
+              dplyr::mutate(N=numCPUE*AREA_SWEPT_VARIABLE) |> 
+              dplyr::select(y=YEAR,HAULJOIN,z=SIZE,N,numCPUE);
+  dfrPrd1 = dfrPrd |> 
+              dplyr::inner_join(dfrCPUE,by=c("y","HAULJOIN","z"));
+  dfrPrd1Avg = dfrPrd1 |> 
+                 dplyr::group_by(y,z) |> 
+                 dplyr::summarise(emp_selC=sum(numCPUE*emp_sel,na.rm=TRUE)/sum(numCPUE),
+                                  emp_selN=sum(N*emp_sel,na.rm=TRUE)/sum(N)) |> 
+                 dplyr::ungroup();
+  yrs = 1982:2023;
+  plt = ggplot(dfrPrd1Avg |> dplyr::filter(y %in% yrs),aes(x=z,y=emp_selC,colour=as.character(y))) + 
+          geom_hline(yintercept=c(0.0,0.5,1.0),linetype=3) + 
+          geom_line(data=,linewidth=1) + 
+          labs(x="size (mm CW)",y="predicted selectivity",colour="year") + 
+          wtsPlots::getStdTheme()+
+          theme(legend.position="none");
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(plt,ori="L"));
+  rm(dfrCPUE,dfrPrd,dfrPrd1,dfrPrd1Avg,yrs,plt);
+```
+
+#### Results for the Tweedie model with haul-level random effects {#sec-HaulSelResM-TwdModRE}
+
+The catchability curve estimated from the Tweedie model with haul-level random effects ([@fig-HaulSelM-TwdModRE-SelFcn]) was remarkably similar to that from the binomial model with haul-level effects, exhibiting a roughly logistic increase from 0 to 0.55 from 15 to 125 mm CW, approaching its approximate asymptote near 90 mm CW. As with the binomial model with haul-level random effects, the confidence intervals associated with the estimated curve were large. 
+
+Residuals to the model simulated using the DHARMa R package [@DHARMa] passed both the package's dispersion test (p=0.50) but failed the KS and outlier tests (p < 0.01 and p < 0.05, respectively; [@fig-HaulSelM-TwdModRE-Resids]).
+
+```{r HaulSelM-TwdModRE-GetModel}
+  mdlRE = wtsUtilities::getObj(file.path(dirThs,"CrossVal_Males/rda_Step3b1.LnTweedieModels_RE.RData"));
+```
+
+```{r fig_HaulSelM-TwdModRE-SelFcn}
+#| results: asis
+#| fig-cap: "Estimated haul-level catchability for males based on the random effects Tweedie model (no covariates)."
+#| fig-width: 9
+#| fig-asp: 0.6
+  dfrPrd = prdMod(mdlRE,trms=c("all"),type="link",lst=grdPrd,p=0.10) |> 
+            dplyr::mutate(emp_sel=exp(emp_sel),
+                          lci=exp(lci),
+                          uci=exp(uci));
+  plt = plotMod(dfrPrd);
+  lstFigs = c(lstFigs,wtsQMD::printGGplot(plt,ori="L"));
+  rm(dfrPrd,plt);
+```
+
+```{r fig_HaulSelM-TwdModRE-Resids}
+#| results: asis
+#| fig-cap: "DHARMa residuals from the random effects Tweedie model for males. Left: quantile-quantile plot for observed and expected residuals under the null hypothesis. Right: quantile deviations for residuals."
+#| fig-width: 9
+#| fig-asp: 0.6
+  resSimMdl = DHARMa::simulateResiduals(mdlRE);
+  lstFigs = c(lstFigs,wtsQMD::printRGraphics(expression(plot(resSimMdl)),ori="L"));
+  rm(resSimMdl);
+```
+
+```{r HaulSelM-TwdMods-Cleanup}
+  rm(dfrDatp,dfrDatpp,famTW,ks,k1,k2,frmla,mdl_ZE2D,mdl,mdlRE);
+```
+
+```{r HaulSelM-Cleanup}
+  rm(dfrDat,grdPrd);
+```
+
+<!-- references -->
+```{r,eval=!knitr::opts_knit$get("child")&(!isPDF),results='asis'}
+  cat("# References {-}\n");
+  cat("::: {#refs}\n");
+  cat(":::\n\n");
+```
+
+<!-- tables, if not child doc and lstTbls is not empty -->
+```{r}
+#| label: tables_HaulSelM
+#| eval: !expr '!knitr::opts_knit$get("child")'
+#| results: asis
+  source(system.file("files/printTablesSectionFromList.R",package="wtsQMD"));
+```
+
+<!-- figures, if not child doc and lstFigs is not empty -->
+```{r}
+#| label: figures_HaulSelM
+#| eval: !expr '!knitr::opts_knit$get("child")'
+#| results: asis
+  source(system.file("files/printFiguresSectionFromList.R",package="wtsQMD"));
+```

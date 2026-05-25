@@ -133,18 +133,19 @@ params:
     dirThs = ".";
   }
   ##--NOTE: take out or modify the following as necessary
-  if (!exists("s")){
+#  if (!exists("s")){
     if (rstudioapi::isAvailable())
       fn = file.path(rstudioapi::getActiveProject(),"rda_ProjectSetup.RData");
     if (child_path$peek()!="")
       fn = file.path(child_path$peek(),"../../rda_ProjectSetup.RData");
     #--for debugging: ;
     if (file.exists(fn)) s = wtsUtilities::getObj(fn);
-  }
+#  }
   ##--
+  dirThs = s$dirs$EmpSel;
 ```
 
-## Survey-level selectivity {#sec-Results-SurvSel}
+<!--## Survey-level selectivity {#sec-Results-SurvSel}-->
 
 ```{r SurvSel-GetESs}
   ofn = file.path(dirThs,"rda_Step1_EmpiricalSelectivityFromData.RData");
@@ -365,7 +366,7 @@ Both the intercept and the year-invariant smooth term $s(z)$ were highly signifi
               wtsQMD::insertFlextableIntoQMD(flx,
                                              lbl="tbl-EmpSel-Mdl1M",
                                              cap=cap,
-                                             ori="P"));
+                                             ori="L"));
   rm(flx,cap);
 ```
 
@@ -377,7 +378,7 @@ Both the intercept and the year-invariant smooth term $s(z)$ were highly signifi
               wtsQMD::insertFlextableIntoQMD(flx,
                                              lbl="tbl-EmpSel-Mdl2M",
                                              cap=cap,
-                                             ori="P"));
+                                             ori="L"));
   rm(flx,cap);
 ```
 
@@ -389,7 +390,7 @@ Both the intercept and the year-invariant smooth term $s(z)$ were highly signifi
               wtsQMD::insertFlextableIntoQMD(flx,
                                              lbl="tbl-EmpSel-Mdl3M",
                                              cap=cap,
-                                             ori="P"));
+                                             ori="L"));
   rm(flx,cap);
 ```
 
@@ -647,7 +648,7 @@ Both the intercept and the year-invariant smooth term $s(z)$ were highly signifi
               wtsQMD::insertFlextableIntoQMD(flx,
                                              lbl="tbl-EmpSel-Mdl1F",
                                              cap=cap,
-                                             ori="P"));
+                                             ori="L"));
   rm(flx,cap);
 ```
 
@@ -659,7 +660,7 @@ Both the intercept and the year-invariant smooth term $s(z)$ were highly signifi
               wtsQMD::insertFlextableIntoQMD(flx,
                                              lbl="tbl-EmpSel-Mdl2F",
                                              cap=cap,
-                                             ori="P"));
+                                             ori="L"));
   rm(flx,cap);
 ```
 
@@ -671,7 +672,7 @@ Both the intercept and the year-invariant smooth term $s(z)$ were highly signifi
               wtsQMD::insertFlextableIntoQMD(flx,
                                              lbl="tbl-EmpSel-Mdl3F",
                                              cap=cap,
-                                             ori="P"));
+                                             ori="L"));
   rm(flx,cap);
 ```
 

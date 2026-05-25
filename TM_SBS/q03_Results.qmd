@@ -44,7 +44,7 @@ format:
     documentclass: scrartcl
     toc: false
     fig_crop: false
-    keep-tex: false
+    keep-tex: true
     fig-width: 6.5
     fig-asp: 0.6
     geometry:
@@ -59,11 +59,16 @@ format:
           \usepackage{placeins}
           \extrafloats{500}
           \maxdeadcycles=10000
+          \usepackage{fontspec}
+          \usepackage{multicol}
+          \usepackage{hhline}
+          \newlength\Oldarrayrulewidth
+          \newlength\Oldtabcolsep
       - file: '`r system.file("files/ltx_ExtraLatexIncludes.tex",package="wtsQMD")`'
 echo: false
 warning: false
 results: 'hide'
-keep-md: false
+keep-md: true
 keep-yaml: false
 editor: source
 editor_options: 
@@ -134,10 +139,10 @@ params:
   }
   ##--NOTE: take out or modify the following as necessary
   ###--rda_ProjectSetup.RData should be located in the main directory for the project
-  if ((exists("prj_setup"))&&(class(prj_setup)=="list")){
-    warning("list 'prj_setup' exists from parent document.")
+  if ((exists("s"))&&(class(s)=="list")){
+    warning("list 's' exists from parent document.")
   } else {
-    warning("'prj_setup' does not exist, so will try to open 'rda_ProjectSetup.RData'.")
+    warning("'s' does not exist, so will try to open 'rda_ProjectSetup.RData'.")
     if (child_path$peek()!=""){
       fn = file.path(child_path$peek(),"../rda_ProjectSetup.RData");
       warning("setting fn from child_path$peek()");
@@ -155,29 +160,31 @@ params:
     }
     #--for debugging: ;
     if (file.exists(fn)) {
-      prj_setup = wtsUtilities::getObj(fn);
+      s = wtsUtilities::getObj(fn);
     } else  {stop(paste0("fn '",fn,"' does not exist!"));}
   }
 ```
 
 # Results {#sec-Results}
 
-<!-- ## SBS surveys results {#sec-Results-SBS-Surveys} -->
-```{r Results-SBS-Surveys, child=file.path(prj_setup$dirs$SBS_Data,"q02_SBS_DataResults.qmd"),eval=TRUE}
+## SBS surveys results {#sec-Results-SBS-Surveys}
+```{r Results-SBS-Surveys, child=file.path(s$dirs$SBS_Data,"q02_SBS_DataResults.qmd"),eval=TRUE}
 ```
 
 
 ## Survey-level selectivity {#sec-Results-SurvSel}
-```{r Results-SurvSel, child=file.path(prj_setup$dirs$EmpSel,"q02_EmpSelResults.qmd"),eval=TRUE}
+```{r Results-SurvSel, child=file.path(s$dirs$EmpSel,"q01_SurveyLevelSelectivityResults.qmd"),eval=TRUE}
 ```
 
 
-<!-- ## Sediment characteristics {#sec-Results-SedChars} -->
-```{r Results-SedChars, child=file.path(prj_setup$dirs$SedAnls,"q02_SedimentResults.qmd"),eval=TRUE}
+## Sediment characteristics {#sec-Results-SedChars}
+```{r Results-SedChars, child=file.path(s$dirs$SedAnls,"q02_SedimentResults.qmd"),eval=TRUE}
 ```
 
 
 ## Haul-level selectivity {#sec-Results-HaulSel}
+```{r Results-HaulSels, child=file.path(s$dirs$HaulLvl,"q02M_HaulLevelSelectivityResults.qmd"),eval=TRUE}
+```
 
 
 <!-- references -->
@@ -192,7 +199,7 @@ params:
 #| label: tables_Results
 #| eval: !expr '(!knitr::opts_knit$get("child"))&&isPDF'
 #| results: asis
-  wtsUtilities::saveObj(lstTbls,"rda_lstTbls.RData");
+  #wtsUtilities::saveObj(lstTbls,"rda_lstTbls.RData");
   source(system.file("files/printTablesSectionFromList.R",package="wtsQMD"));
 ```
 

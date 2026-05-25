@@ -126,34 +126,39 @@ params:
     dirThs = ".";
   }
   ##--NOTE: take out or modify the following as necessary
-  if (!exists("prj_setup")){
+  if (!exists("s")){
     if (rstudioapi::isAvailable())
       fn = file.path(rstudioapi::getActiveProject(),"rda_ProjectSetup.RData");
     if (child_path$peek()!="")
       fn = file.path(child_path$peek(),"../../rda_ProjectSetup.RData");
     #--for debugging: ;
-    if (file.exists(fn)) prj_setup = wtsUtilities::getObj(fn);
+    if (file.exists(fn)) s = wtsUtilities::getObj(fn);
   }
   ##--
+  if (!exists("includeSedMaps")){
+    includeSedMapsHere = TRUE;             #--TRUE if only printing here
+  } else {
+    includeSedMapsHere = !includeSedMaps;  #--FALSE if printing q02_Methods.qmd
+  }
 ```
 
 ```{r SedRes_GetResults_Step2}
   #--get haul data with appended sediment characteristics (1975-2023)
   #--see Analysis/03_SedimentAnalysis/r_Step2_SedDataResults.R
-  lstSedRes = wtsUtilities::getObj(file.path(prj_setup$dirs$SedAnls,"rda_Step2_SedDataResults.RData"));
+  lstSedRes = wtsUtilities::getObj(file.path(s$dirs$SedAnls,"rda_Step2_SedDataResults.RData"));
   objsSedRes = names(lstSedRes);
   for (obj in objsSedRes) assign(obj,lstSedRes[[obj]]);
 ```
 
-## Sediment characteristics {#sec-Results-SedChars}
+<!--## Sediment characteristics {#sec-Results-SedChars}-->
 
 Mean grain size and sorting coefficient varied across the EBS (Figures [-@fig-SedMeths-PhiMap] and [-@fig-SedMeths-SortingMap]). At NMFS SBS haul locations, mean grain size and sorting coefficient were positively correlated with each other ($\rho=0.571$) and haul depth ($\rho=0.530$ and 0.433, respectively) but negatively correlated with bottom temperature ($\rho=-0.530$ and -0.482; [@fig-SedRes-PairsPlot]). Although the correlations themselves were significantly different from 0, none approached a level that precluded the use of the individual datasets as covariates in the haul-level selectivity analysis.
 
-```{r SedRes_GetMaps}
-  lstSedMaps = wtsUtilities::getObj(file.path(prj_setup$dirs$SedAnls,"02_SedimentAnalyses/rda_Step01_InterpolatedSedimentCharacteristicsMaps.RData"));
+```{r SedRes_GetMaps, eval=includeSedMapsHere}
+  lstSedMaps = wtsUtilities::getObj(file.path(s$dirs$SedAnls,"02_SedimentAnalyses/rda_Step01_InterpolatedSedimentCharacteristicsMaps.RData"));
 ```
 
-```{r}
+```{r, eval=includeSedMapsHere}
 #| label: fig_SedMeths-PhiMap
 #| results: asis
 #| fig-width: 6.5
@@ -165,7 +170,7 @@ Mean grain size and sorting coefficient varied across the EBS (Figures [-@fig-Se
   lstFigs = c(lstFigs,wtsQMD::printGGplot(p,lbl=lbl,cap=cap,pth=pth,ori="P"));
 ```
 
-```{r}
+```{r, eval=includeSedMapsHere}
 #| label: fig_SedMeths-SortingMap
 #| results: asis
 #| fig-width: 6.5

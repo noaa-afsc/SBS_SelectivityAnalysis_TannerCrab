@@ -35,8 +35,10 @@ plt1D<-function(sme,prs,x_,y_){
 plt2D<-function(sme,prs,x_,y_,z_){
   require(rlang);
   vx=sym(x_); vy=sym(y_); vz=sym(z_);
+  prs = prs |> dplyr::mutate(`Partial\nresiduals\nsign`=as.character(sign(!!vz)));
   gratia::draw(sme) + 
-        geom_point(aes(x=!!vx,y=!!vy,size=!!vz),prs,alpha=0.2) + 
+        geom_point(aes(x=!!vx,y=!!vy,size=abs(!!vz),color=`Partial\nresiduals\nsign`),prs,
+                   alpha=0.2,inherit.aes=FALSE) + 
         scale_size_area()
 }
 #' 
@@ -79,12 +81,12 @@ plotModelSmooths<-function(mdl,
                    "Partial residuals for the response '",
                    resp,"' are shown on the link scale of the model, based on its ",
                    fmly$family," error distribution and ",fmly$link," link.")
-      plts[[1]] = list(p=p,cap=cap);
+      plts[[1]] = list(p=p,cap=cap,type="1d");
       if (smth %in% c("ti(z)","s(z)")) {
         p = gratia::draw(transform_fun(sme,fun=exp,constant=model_constant(mdl))) + 
                       labs(x=subs[smts[1]],y="Base Selectivity");
         cap = paste0("Estimated base selectivity (excluding covariate effects).");
-        plts[[2]] = list(p=p,cap=cap);
+        plts[[2]] = list(p=p,cap=cap,type="1d");
       } else {
         # plts[[2]] = gratia::draw(transform_fun(sme,fun=inv_link(mdl))) + 
         #               labs(x=subs[smts[1]],y="Response Scale Effect");
@@ -94,11 +96,11 @@ plotModelSmooths<-function(mdl,
     } else if (length(smts==2)){
       p = plt2D(sme,prs,smts[1],smts[2],smth) + 
                     labs(x=subs[smts[1]],y=subs[smts[2]],size="Partial\nresiduals");
-      cap = paste0("Partial effects of ",subs[smts[1]]," and ",subs[smths[2]]," on ln-scale catchbility. ",
+      cap = paste0("Partial effects of ",subs[smts[1]]," and ",subs[smts[2]]," on ln-scale catchbility. ",
                    "Partial residuals for the response '",
                    resp,"' are shown on the link scale of the model, based on its ",
                    fmly$family," error distribution and ",fmly$link," link.");
-      plts[[1]] = list(p=p,cap=cap);
+      plts[[1]] = list(p=p,cap=cap,type="2d");
     }
     allPlts[[smth]] = list(plts);
     rm(plts);

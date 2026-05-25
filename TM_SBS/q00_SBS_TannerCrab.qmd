@@ -11,8 +11,9 @@ author:
         - "Seattle, Washington 98115-6349"
 
 fontsize: 11pt 
-number-sections: true
-number-depth: 3
+number-sections: false
+number-depth: 5
+watermark: "DRAFT"
 reference-location: document
 reference-section-title: References
 bibliography: '`r path.expand("~/Work/Projects/Bibliography/AllRefs.bib")`'
@@ -60,17 +61,22 @@ format:
           \usepackage{placeins}
           \extrafloats{500}
           \maxdeadcycles=10000
+          \usepackage{fontspec}
+          \usepackage{multicol}
+          \usepackage{hhline}
+          \newlength\Oldarrayrulewidth
+          \newlength\Oldtabcolsep
       - file: '`r system.file("files/ltx_ExtraLatexIncludes.tex",package="wtsQMD")`'
   docx:
     toc: true
-    toc-depth: 2
+    toc-depth: 5
     reference-doc: template.docx
     always_allow_html: true
 
 echo: false
 warning: false
 results: 'hide'
-keep-md: false
+keep-md: true
 keep-yaml: false
 editor: source
 editor_options: 
@@ -124,27 +130,27 @@ params:
   options("readr.show_col_types"=FALSE);
   if (testing) cat("dirThs =",child_path$peek(),"\n\n")
   ##--NOTE: take out or modify the following as necessary
-  if (!exists("s")){
+#  if (!exists("s")){
     if (rstudioapi::isAvailable())
       fn = file.path(rstudioapi::getActiveProject(),"rda_ProjectSetup.RData");
     if (child_path$peek()!="")
       fn = file.path(child_path$peek(),"../rda_ProjectSetup.RData");
     #--for debugging: ;
     if (file.exists(fn)) s = wtsUtilities::getObj(fn);
-  }
+#  }
   ##--
 ```
 
 <!-- ## Intro {#sec-Intro} -->
-```{r TM_Intro, child=file.path(child_path$peek(),"q01_Intro.qmd"),eval=FALSE}
+```{r TM_Intro, child=file.path(child_path$peek(),"q01_Introduction.qmd"),eval=TRUE}
 ```
 
 <!-- ## Methods {#sec-Methods} -->
-```{r TM_Methods, child=file.path(child_path$peek(),"q02_Methods.qmd"),eval=FALSE}
+```{r TM_Methods, child=file.path(child_path$peek(),"q02_Methods.qmd"),eval=TRUE}
 ```
 
 <!-- ## Results {#sec-Results} -->
-```{r TM_Results, child=file.path(child_path$peek(),"q03_Results.qmd"),eval=FALSE}
+```{r TM_Results, child=file.path(child_path$peek(),"q03_Results.qmd"),eval=TRUE}
 ```
 
 <!-- references -->

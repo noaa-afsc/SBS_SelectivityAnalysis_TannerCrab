@@ -126,53 +126,6 @@ params:
 
 SBS studies were conducted jointly by the National Marine Fisheries' Alaska Science Center (NMFS AFSC) and the Bering Sea Fisheries Research Foundation (BSFRF) in 2013, 2014, 2015, and 2016 at standard NMFS Eastern Bering Sea (EBS) Shelf Survey stations in Bristol Bay, Alaska to characterize the selectivity of the NMFS bottom trawl survey gear for red king crab, *Paralithodes camtschaticus*, and Tanner crab ,*Chionoecetes bairdi* (@fig-sbs-stations). Similar studies were also conducted in 2017 and 2018 further west on the EBS shelf focused more specifically on Tanner crab (@fig-sbs-stations). These studies were similar to earlier studies conducted on the northwest EBS shelf to characterize NMFS survey selectivity for snow crab, *C. opilio* [@SomertonEtAl2013]. The NMFS survey uses a 83-112 otter trawl towed for \~30 minutes on-bottom at stations located on a standardized 20 *x* 20 nmi^2^ grid across the EBS shelf, with additional stations located at grid corners near the Pribilof Islands and St. Matthew Island to provide higher sampling densities in those areas for blue king crab [e.g., @LauthAndNichol2013]. For the SBS studies, a BSFRF-chartered vessel towed a nephrops bottom trawl [@ConanEtAl1994; @SomertonEtAl2013] starting at the same time, and at the same speed and direction, as the associated NMFS tow, but offset by \~0.5 nmi to create a "paired haul". Tow durations were limited to \~5 minutes on bottom because the BSFRF gear had better bottom-tending performance than the NMFS gear.
 
-
-```{r create_sbs_station_maps}
-#| cache: true
-#| cache-vars: p1
-#| echo: false
-  lst = wtsUtilities::getObj(file.path(s$dirs$SBS_Data,"rda_Step1_SBS_RawData.RData"));
-  dfr_stns  = lst$dfrSD_SBS |> dplyr::select(YEAR,GIS_STATION);
-  dfr_hauls = dplyr::bind_rows(lst$dfrHD_BSFRF_SBS |> 
-                                 dplyr::select(YEAR,MID_LATITUDE,MID_LONGITUDE) |> 
-                                 dplyr::mutate(type="BSFRF"),
-                               lst$dfrHD_NMFS_SBS |> 
-                                 dplyr::select(YEAR,MID_LATITUDE,MID_LONGITUDE) |> 
-                                 dplyr::mutate(type="NMFS"));
-  sf_hauls = wtsGIS::createSF_points(dfr_hauls,
-                                     xCol="MID_LONGITUDE",
-                                     yCol="MID_LATITUDE");
-
-  grid = tcsamSurveyData::gisGetSurveyGridLayers()$grid;
-  crs  = sf::st_crs(grid);
-  bbox = wtsGIS::getStandardBBox("EBS");
-  bbox["xmin"] = -173;
-  bbox["ymax"] =   60;
-  land = wtsGIS::getPackagedLayer("Alaska");
-  bthm = wtsGIS::getPackagedLayer("ShelfBathymetry") |> 
-           wtsGIS::transformCRS(crs) |> 
-           sf::st_crop(bbox);
-          
-  bmls = tcsamSurveyData::gg_GetBasemapLayers(sf_land=land,
-                                              sf_bathym=bthm,
-                                              final_crs=crs,
-                                              bbox=bbox);
-  sf_stns = dfr_stns |> 
-               dplyr::inner_join(grid,by=c("GIS_STATION"="STATION_ID")) |> 
-               sf::st_set_geometry("geometry");
-  p1 = ggplot(sf_stns) + 
-        bmls$land + 
-        geom_sf(fill="grey") + 
-        bmls$bathym + 
-        geom_sf(data=grid,colour="grey",fill=NA,size=0.5) + 
-        geom_sf(data=sf_hauls |> dplyr::filter(type=="BSFRF"),
-                mapping=aes(colour=type,shape=type,fill=type),
-                show.legend=FALSE) + 
-        facet_wrap(~YEAR,nrow=2) + 
-        bmls$map_scale + 
-        wtsPlots::getStdTheme() + bmls$theme;
-```
-
 Haul sampling protocols for both survey groups were based on the standard NMFS EBS survey protocols [@LauthAndNichol2013; @ZacherEtAl2019] For each tow, all crab were removed from the catch, sorted by species and sex, and a total catch weight was obtained for each species. Biological sampling for various crab species during survey generally consists of whole haul sampling, in which all crab are enumerated and various biological data such as sex, maturity state, shell condition, and carapace width (or length, depending on species) were recorded for each individual [e.g., @ZacherEtAl2019]. However, when the total catch was exceptionally large (approximately > 300 individuals), a random subsample of the catch was taken for enumeration and biological data collection. When subsampling occurred, the subsample could be taken at the level of the total catch, or at the level of a particular size and sex category. The weights for the entire catch component to be subsampled and the total weight of all individually-measured crab in the subsample were recorded and a "sampling factor", $\theta$, was calculated from the size composition of the measured crab to "expand" the measured crab abundance to the entire catch component:
 
  $$ 
@@ -200,12 +153,13 @@ $$ {#eq-TotAbund}
 #| label: fig-sbs-stations
 #| fig-cap: 'Side-by-side haul (SBS) study stations for Tanner crab selectivity in the NMFS Eastern Bering Sea Shelf Survey. Grey lines: NMFS survey grid stations; filled squares: SBS stations with paired hauls; blue lines: 50 m, 100 m, 200 m and deeper bathymetric contours.'
 #| fig-alt: Maps showing the side-by-side haul (SBS) study stations for Tanner crab selectivity in 2013-2018.
-#| dependson: create_sbs_station_maps
 #| warning: false
 #| echo: false
 ##| fig-width: 8.0in
 #| out-width: 100%
+  p1 = wtsUtilities::getObj(file.path(s$dirs$SBS_Data,"rda_step1a_SBS_StationMap.RData"))$p1;
   lstFigs = c(lstFigs,wtsQMD::printGGplot(p1));
+  rm(p1);
 ```
 
 <!-- references -->

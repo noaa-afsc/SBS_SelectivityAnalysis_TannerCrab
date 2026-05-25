@@ -58,6 +58,11 @@ format:
           \usepackage{placeins}
           \extrafloats{500}
           \maxdeadcycles=10000
+          \usepackage{fontspec}
+          \usepackage{multicol}
+          \usepackage{hhline}
+          \newlength\Oldarrayrulewidth
+          \newlength\Oldtabcolsep
       - file: '`r system.file("files/ltx_ExtraLatexIncludes.tex",package="wtsQMD")`'
   docx:
     toc: true
@@ -161,15 +166,13 @@ Scientific surveys conducted to estimate current population size and changes in 
   # ggsave(pth,plot=p,width=6.5,height=6,units="in",dpi=def_dpi);
 ```
 
-The EBS Shelf Survey is inherently a multi-species survey designed to simultaneously provide information on a variety of species and ecosystem components, and thus may not be the "optimal" approach to quantify abundance and changes in abundance for any individual species. In particular, the trawl gear used in the survey is size selective for many species [@SomertonEtAl2013], meaning that the probability of capturing an individual in the path of the trawl gear depends on its size. This size-dependent probability of capture is referred to here as "haul-level selectivity." For a given species, smaller individuals in the path of the gear may be less likely to be caught than larger individuals because they can slip through the mesh of the trawl net. Larger, more mobile individuals in the path of the gear may be less likely to be caught than intermediate-sized individuals because they are able to outswim it. Alternatively, intermediate-sized individuals may engage in behaviors such as ducking under the trawl footrope that enable some fraction to escape capture. In addition, the probability of capture (or, conversely, escape) may vary with local environmental factors such as temperature and, for benthic species, sediment characteristics.
-
-**Importance to stock assessment--estimates of selectivity confounded with estimates of other processes...**
+The EBS Shelf Trawl Survey is inherently a multi-species survey designed to simultaneously provide information on a variety of species and ecosystem components, and thus may not be the "optimal" approach to quantify abundance and changes in abundance for any individual species. In particular, the trawl gear used in the survey is size selective for many species [@SomertonEtAl2013], meaning that the probability of capturing an individual in the path of the trawl gear depends on its size. For a given species, smaller individuals in the path of the gear may be less likely to be caught than larger individuals because they can slip through the mesh of the trawl net. Larger, more mobile individuals in the path of the gear may be less likely to be caught than intermediate-sized individuals because they are able to outswim it. Alternatively, intermediate-sized individuals may engage in behaviors such as ducking under the trawl footrope that enable some fraction to escape capture. In addition, the probability of capture (or, conversely, escape) may vary with local environmental factors such as temperature and, for benthic species and benthic trawl gear, sediment characteristics. Determining the size-dependent capture probability of a survey gear for a given species can be important for assessing population size because it allows one to estimate the size-specific density of the species across the area in which hauls were conducted. This size-dependent probability of capture is referred to here as "haul-level selectivity."  
 
 ## Side-by-side haul studies {#sec-SBS-theory}
 
 Side-by-side haul (SBS) studies are one approach to characterizing the selectivity of one trawl gear relative to another [@SomertonEtAl2013; @Kotwicki2017]. At its simplest, a SBS study uses paired hauls to simultaneously sample the size distribution of a targeted species at a given location with the target and reference gears. Conceptually, the ratio of the observed size distribution from the target gear to that from the reference gear yields the size selectivity of the target gear for the target species *relative* to the reference gear. If the size selectivity of the reference gear is known (or assumed), then the *absolute* size selectivity of the target gear can subsequently be determined.
 
-### Haul-level equations
+## Haul-level equations
 
 For each paired haul *h*, the number of crab caught within a size bin *z* using gear type *g*, $n^g_{h,z}$, is a random variable with some sampling distribution which we represent as $Pr({\bar{n}}^g_{h,z},\theta_{h,z})$, where ${\bar{n}}^g_{h,z}$ is the *expected* number and $\theta_{h,z}$ represents parameters that characterize other aspects of the distribution (e.g., the variance). Further, the expected number $\bar{n}^g_{h,z}$ is related to the gear-specific selectivity ${S^g}_{h,z}$ for crab in size bin *z* at the location of the paired haul *h*, the gear/haul-specific area swept ${A^g}_{h}$, and the local density of crab (e.g., abundance/km^2^) at the location of the paired haul location in the size bin, $D_{h,z}$, by
 

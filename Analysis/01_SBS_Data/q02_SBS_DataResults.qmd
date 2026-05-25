@@ -121,27 +121,27 @@ params:
     dirThs = ".";
   }
   ##--NOTE: take out or modify the following as necessary
-  if (!exists("prj_setup")){
+  if (!exists("s")){
     if (rstudioapi::isAvailable())
       fn = file.path(rstudioapi::getActiveProject(),"rda_ProjectSetup.RData");
     if (child_path$peek()!="")
       fn = file.path(child_path$peek(),"../../rda_ProjectSetup.RData");
     #--for debugging: ;
-    if (file.exists(fn)) prj_setup = wtsUtilities::getObj(fn);
+    if (file.exists(fn)) s = wtsUtilities::getObj(fn);
   }
   ##--
 ```
 
 ```{r SBSDataResults_GetStep1}
-  lst1  = wtsUtilities::getObj(file.path(prj_setup$dirs$SBS_Data,"rda_Step1_SBS_RawData.RData"));
+  lst1  = wtsUtilities::getObj(file.path(s$dirs$SBS_Data,"rda_Step1_SBS_RawData.RData"));
 ```
 ```{r SBSDataResults_GetStep2}
-  lst2 = wtsUtilities::getObj(file.path(prj_setup$dirs$SBS_Data,"rda_Step2_SBS_ADTs.RData"));
+  lst2 = wtsUtilities::getObj(file.path(s$dirs$SBS_Data,"rda_Step2_SBS_ADTs.RData"));
   objs2 = names(lst2);
   for (obj in objs2) assign(obj,lst2[[obj]]);
 ```
 
-## SBS surveys results {#sec-Results-SBS-Surveys}
+<!--## SBS surveys results {#sec-Results-SBS-Surveys}-->
 
 ### Paired-haul characteristics
 
@@ -186,7 +186,7 @@ In total, `r nrow(dfrAS)` SBS paired hauls were conducted during the 2013-2018 s
 ```
 
 ```{r SBSDataResults_GetStep3}
-  lst3 = wtsUtilities::getObj(file.path(prj_setup$dirs$SBS_Data,"rda_Step3_SBS_CrabAbundance.RData"));
+  lst3 = wtsUtilities::getObj(file.path(s$dirs$SBS_Data,"rda_Step3_SBS_CrabAbundance.RData"));
   objs3 = names(lst3);
   for (obj in objs3) assign(obj,lst3[[obj]]);
 ```
@@ -273,7 +273,7 @@ After scaling the numbers of sampled crab for sampling fractions and areas swept
 ### Mean-variance analysis
 
 ```{r SBSDataResults_GetStep4}
-  lst4 = wtsUtilities::getObj(file.path(prj_setup$dirs$SBS_Data,"rda_Step4_SBS_VarVsMeanCPUE_Analysis.RData"));
+  lst4 = wtsUtilities::getObj(file.path(s$dirs$SBS_Data,"rda_Step4_SBS_VarVsMeanCPUE_Analysis.RData"));
 ```
 
 The number of hauls for which no crab were caught within a size bin suggests that the SBS CPUE data may be better represented as arising from non-negative compound distributions that combine a discrete probability of obtaining a 0 with a continuous distribution that describes the conditional probability of obtaining a (positive) value given that the value is non-zero. The Tweedie family of distributions [@Tweedie1984] are a subset of exponential dispersion models that include the normal, Poisson, gamma, and compound Posson-gamma distributions, among others, as special cases. Distributions consistent with the Tweedie exponential family exhibit variance-mean relationships of the form 
@@ -288,7 +288,11 @@ $$ln(V) = \alpha + p_{tw} \cdot ln(\mu) $$ {#eq-TweedieLnVMRel}
 
 Figures [-@fig-VarVsMeanCPUEBySex] and [-@fig-VarVsMeanCPUEByFleet] suggest the relationship between the ln-scale variance and mean is close to linear, although it also appears to be slightly convex when treating results across years and size bins as equivalent. Ignoring the latter detail as a simplifying assumption, we fit the following model for the annual variance in CPUE $V$ by gear type, sex, year, and size bin ($g,x,y,z$) as a function of the associated mean CPUE $\mu_{g,x,y,z}$
 
-$$ln(V_{g,x,y,z}) = \alpha + \sum_{g,x}{\delta\alpha_{g,x}} + \beta \cdot ln(\mu_{g,x,y,z}) + \sum_{g,x} \delta \beta_{g,x} \cdot ln(\mu_{g,x,y,z}) + \epsilon_{g,x,y,z} \mbox{;} ~~\mbox{where}~\epsilon_{g,x,y,z} \sim N(0,{\sigma_\epsilon}^2)$$ {#eq-TweedieLnVMmdl}
+$$
+\begin{split}
+ln(V_{g,x,y,z}) = &\alpha + \sum_{g,x}{\delta\alpha_{g,x}} + \beta \cdot ln(\mu_{g,x,y,z}) + \sum_{g,x} \delta \beta_{g,x} \cdot ln(\mu_{g,x,y,z}) + \epsilon_{g,x,y,z}\\ &\mbox{where}~\epsilon_{g,x,y,z} \sim N(0,{\sigma_\epsilon}^2)
+\end{split}
+$$ {#eq-TweedieLnVMmdl}
 
 where $\alpha$ and $\beta$ are fixed effects representing the common ln-scale intercept and slope for the linear relationship between $ln(V)$ and the covariate $ln(\mu)$ expected for a Tweedie-distributed process, the $\delta\alpha_{g,x}$ and $\delta\beta_{g,x}$ represent factor combination-specific offsets to the common intercept and slope parameters, and $\epsilon_{g,x,y,z}$ is the error term, which was assumed to be normally-distributed with mean 0 and variance ${\sigma_\epsilon}^2$. We also fit a "reduced" (i.e., simplified) version of @eq-TweedieLnVMmdl that included only the common slope term by fixing the $\delta\beta_{g,x}$ coefficients to 0.
 
@@ -355,7 +359,7 @@ Using the Bayesian Information Criterion [BIC; @refBIC], the reduced model was f
 ### Size compositions
 
 ```{r SBSDataResults_GetStep5}
-  lst5 = wtsUtilities::getObj(file.path(prj_setup$dirs$SBS_Data,
+  lst5 = wtsUtilities::getObj(file.path(s$dirs$SBS_Data,
                                         "rda_Step5_BootZCs_AllResults.RData"));
   nB = nrow(lst5$dfrBootZCs);
 ```
@@ -389,7 +393,8 @@ Despite the large number of repetitions, the bootstrapped size compositions exhi
   cap = "Expanded total abundance size compositions (millions) for females from the SBS studies, by 5-mm size bin and gear type."
   tblr = lst5$tblrSurveyLevelZCsFemales
   kbl = tblr |> wtsQMD::convert_tblr_to_kbl(c(1,1+c(2,4,6,8,10,12)),
-                                            isPDF=wtsQMD::isOutputPDF());
+                                            isPDF=wtsQMD::isOutputPDF()) |> 
+        kableExtra::kable_styling(font_size=10);
   lstTbls = c(lstTbls,
               insertKblIntoQMD(kbl,
                                lbl="tbl-SurveyLevelZCsFemales", 
