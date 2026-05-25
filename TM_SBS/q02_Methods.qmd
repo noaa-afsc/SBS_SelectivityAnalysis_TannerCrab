@@ -280,7 +280,7 @@ We implemented the three models (eq. [-@eq-EmpSelModels]) in R using the *mgcv* 
 
 The proportion of individuals caught in paired haul *h* in size bin *z* by the target gear relative to all individuals caught in the size bin, $p_{h,z}$, is related to the ratio of the target to reference gear selectivities $r_{h,z}$ by
 
-$$logit(p_{h,z}) = ln(\frac{p_{h,z}}{1-p_{h,z}}) = ln(R_{h,z}) + ln(q_h)$$
+$$logit(p_{h,z}) = ln(\frac{p_{h,z}}{1-p_{h,z}}) = ln(R_{h,z}) + ln(q_h)$$ {#eq-logit-p}
 
 where $q_h$ is the ratio of gear expansion factors $\frac{S_h^t \cdot A_h^t}{S_h^tr \cdot A_h^r}$ ($S_h^x$ is the sampling fraction and $A_h^x$ is the area swept for gear $x$ on haul $h$).
 

@@ -1,5 +1,5 @@
 ---
-title: "Side-by-Side Survey Catchability Studies: Cooperative Research to Estimate Survey Catchability for Tanner Crab in the Eastern Bering Sea"
+title: "Side-by-Side Survey Catchability Studies: Cooperative Research to Estimate Survey Catchability for Tanner Crab in the Eastern Bering Sea\nDRAFT"
 author:
 - name: William T. Stockhausen
   affiliations:
@@ -76,7 +76,7 @@ format:
 echo: false
 warning: false
 results: 'hide'
-keep-md: true
+keep-md: false
 keep-yaml: false
 editor: source
 editor_options: 
